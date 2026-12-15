@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PROTOTYPE — QueryDesk Processing Debugger & Project Settings</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --surface: #131722;
+      --surface-2: #1a2030;
+      --border: #262f45;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #6366f1;
+      --accent-soft: rgba(99, 102, 241, 0.14);
+      --green: #22c55e;
+      --green-soft: rgba(34, 197, 94, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.14);
+      --blue: #3b82f6;
+      --blue-soft: rgba(59, 130, 246, 0.14);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.5;
+      padding-bottom: 84px;
+    }
+    button, input, select { font-family: inherit; color: inherit; }
+    .proto-banner {
+      background: #1f1638;
+      border-bottom: 1px solid #3b2d66;
+      padding: 8px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
+      color: #c4b5fd;
+    }
+    .view-switch {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 3px;
+      gap: 4px;
+    }
+    .view-switch button {
+      background: transparent;
+      border: 0;
+      padding: 5px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .view-switch button.active {
+      background: var(--accent);
+      color: #fff;
+    }
+    .app-shell {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .badge.green { background: var(--green-soft); color: var(--green); }
+    .badge.blue { background: var(--blue-soft); color: var(--blue); }
+    .badge.amber { background: var(--amber-soft); color: var(--amber); }
+    .badge.red { background: var(--red-soft); color: var(--red); }
+    .badge.muted { background: var(--surface-2); color: var(--muted); }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .muted { color: var(--muted); }
+    .mono { font-family: var(--mono); font-size: 12px; }
+
+    /* Variant A: Tabbed Pipeline + Top Preset Cards */
+    .tabs {
+      display: flex;
+      gap: 4px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+      overflow-x: auto;
+    }
+    .tab-btn {
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: 10px 14px;
+      cursor: pointer;
+      color: var(--muted);
+      white-space: nowrap;
+      font-weight: 500;
+    }
+    .tab-btn.active {
+      color: var(--text);
+      border-bottom-color: var(--accent);
+    }
+    .split-2 {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 16px;
+    }
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      margin: 14px 0;
+    }
+    .stat-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .stat-val { font-size: 22px; font-weight: 700; margin-top: 4px; }
+    .filter-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .pill-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 10px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .pill-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #c7d2fe;
+    }
+    .search-input {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      flex: 1;
+      min-width: 180px;
+    }
+    .chunk-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+    .chunk-item.selected { border-color: var(--accent); background: #1e2438; }
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .preset-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      cursor: pointer;
+      text-align: left;
+    }
+    .preset-card.active { border-color: var(--accent); background: var(--accent-soft); }
+    .param-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .field input, .field select {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 10px;
+    }
+    .field input:disabled, .field select:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    /* Variant B: Vertical Stepper Rail + Split Drawer Settings */
+    .stepper-layout {
+      display: grid;
+      grid-template-columns: 270px 1fr;
+      gap: 16px;
+    }
+    .step-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      margin-bottom: 6px;
+      background: var(--surface);
+    }
+    .step-item.active { border-color: var(--accent); background: var(--accent-soft); }
+    .settings-rail {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 16px;
+    }
+    .radio-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      background: var(--surface);
+    }
+    .radio-row.active { border-color: var(--accent); background: var(--accent-soft); }
+    table.param-table { width: 100%; border-collapse: collapse; }
+    table.param-table th, table.param-table td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* Variant C: 3-Pane Workbench */
+    .workbench {
+      display: grid;
+      grid-template-columns: 240px 1.2fr 1fr;
+      gap: 12px;
+    }
+    .source-row {
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      background: var(--surface);
+    }
+    .source-row.active { border-color: var(--accent); background: var(--accent-soft); }
+    .mini-stages {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .mini-stage {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 11px;
+      cursor: pointer;
+      text-align: center;
+    }
+    .mini-stage.active { border-color: var(--accent); }
+
+    /* Floating Bottom Prototype Switcher */
+    .proto-switcher {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #111827;
+      border: 1px solid #374151;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+      border-radius: 999px;
+      padding: 6px 10px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      z-index: 9999;
+    }
+    .proto-switcher button {
+      background: #1f2937;
+      border: 1px solid #374151;
+      border-radius: 999px;
+      width: 30px;
+      height: 30px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+    .proto-switcher button:hover { background: var(--accent); border-color: var(--accent); }
+    .proto-label { font-size: 13px; font-weight: 600; min-width: 230px; text-align: center; }
+
+    @media (max-width: 900px) {
+      .split-2, .stepper-layout, .settings-rail, .workbench, .preset-grid, .param-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="proto-banner">
+    <span><strong>PROTOTYPE</strong> — Throwaway UI exploration for Issue #8 (Processing Debugger &amp; Project Settings)</span>
+    <div class="view-switch">
+      <button id="btn-debugger" class="active" onclick="setSurface('debugger')">Processing Debugger</button>
+      <button id="btn-settings" onclick="setSurface('settings')">Project Settings</button>
+    </div>
+  </div>
+
+  <div id="app" class="app-shell"></div>
+
+  <div class="proto-switcher" title="Switch variants with Left/Right arrow keys">
+    <button onclick="cycleVariant(-1)" aria-label="Previous variant">←</button>
+    <div id="variant-label" class="proto-label"></div>
+    <button onclick="cycleVariant(1)" aria-label="Next variant">→</button>
+  </div>
+
+  <script>
+    const VARIANTS = [
+      { key: "A", name: "Tabbed Pipeline + Preset Cards" },
+      { key: "B", name: "Vertical Stepper + Split Settings" },
+      { key: "C", name: "3-Pane Power Workbench" }
+    ];
+
+    const STAGES = [
+      { id: "upload_to_s3", label: "Upload to S3", status: "completed", duration: "0.4s", metrics: { "S3 Key": "projects/p1/q3-report.pdf", "Size": "2.4 MB" } },
+      { id: "queued", label: "Queued", status: "completed", duration: "0.2s", metrics: { "Celery Task": "task_9f82a1", "Worker": "celery@worker-1" } },
+      { id: "partitioning", label: "Partitioning", status: "completed", duration: "3.1s", metrics: { "Text sections": 184, "Tables": 12, "Images": 8, "Titles/Headers": 13 } },
+      { id: "chunking", label: "Chunking", status: "completed", duration: "0.5s", metrics: { "Strategy": "by_title", "Atomic elements": 217, "Chunks created": 10, "Avg chunk size": "1,817 chars" } },
+      { id: "summarisation", label: "Summarisation", status: "completed", duration: "4.8s", metrics: { "Vision LLM chunks": 4, "Skipped (text-only)": 6, "Model": "gpt-4o-mini" } },
+      { id: "vectorization", label: "Vectorization & Storage", status: "completed", duration: "1.2s", metrics: { "Vectors stored": 10, "Dimensions": 1536, "Store": "Postgres + pgvector" } }
+    ];
+
+    const CHUNKS = [
+      { id: "c1", index: 1, type: "text", page: 1, chars: 817, heading: "Executive Summary", content: "Q3 revenue grew 24% YoY to $14.2M driven by enterprise expansion and lower churn across annual contracts.", original: null },
+      { id: "c2", index: 2, type: "table", page: 3, chars: 640, heading: "Regional Breakdown", content: "AI Summary: Table comparing Q2 vs Q3 revenue by region. North America grew 28% ($8.1M -> $10.4M), EMEA grew 15% ($3.3M -> $3.8M).", original: "<table><tr><th>Region</th><th>Q2</th><th>Q3</th></tr><tr><td>NA</td><td>$8.1M</td><td>$10.4M</td></tr><tr><td>EMEA</td><td>$3.3M</td><td>$3.8M</td></tr></table>" },
+      { id: "c3", index: 3, type: "image", page: 5, chars: 512, heading: "Pipeline Architecture", content: "AI Summary: Architecture diagram showing ScrapingBee + Unstructured feeding Postgres pgvector and Celery workers.", original: "s3://querydesk/projects/p1/img_p5_1.png" },
+      { id: "c4", index: 4, type: "text", page: 6, chars: 1120, heading: "Risks & Outlook", content: "Primary risks include longer enterprise procurement cycles in Q4 and foreign exchange headwinds in EMEA.", original: null }
+    ];
+
+    const SOURCES = [
+      { id: "s1", name: "Q3-2026-Enterprise-Report.pdf", type: "file", status: "completed" },
+      { id: "s2", name: "https://supabase.com/docs", type: "url", status: "completed" },
+      { id: "s3", name: "scanned-contract-broken.pdf", type: "file", status: "failed", error: "Partitioning failed: 0 characters extracted (encrypted PDF)" }
+    ];
+
+    const PRESETS = {
+      fast: { extraction_strategy: "fast", chunk_strategy: "by_title", max_characters: 1800, overlap: 200, rag_strategy: "vector", final_context_size: 5, num_queries: 1, reranking_enabled: false, similarity_threshold: 0.0 },
+      recommended: { extraction_strategy: "hi_res", chunk_strategy: "by_title", max_characters: 1800, overlap: 200, rag_strategy: "hybrid", final_context_size: 8, num_queries: 1, reranking_enabled: false, similarity_threshold: 0.2 },
+      high_accuracy: { extraction_strategy: "hi_res", chunk_strategy: "by_title", max_characters: 1800, overlap: 200, rag_strategy: "hybrid", final_context_size: 12, num_queries: 3, reranking_enabled: true, similarity_threshold: 0.3 },
+      custom: { extraction_strategy: "hi_res", chunk_strategy: "basic", max_characters: 1500, overlap: 250, rag_strategy: "hybrid", final_context_size: 10, num_queries: 2, reranking_enabled: true, similarity_threshold: 0.25 }
+    };
+
+    const state = {
+      variant: new URLSearchParams(location.search).get("variant") || "A",
+      surface: "debugger",
+      activeTab: "partitioning",
+      chunkFilter: "all",
+      chunkSearch: "",
+      selectedChunkId: "c2",
+      selectedSourceId: "s1",
+      preset: "recommended",
+      agentType: "simple_rag",
+      settings: { ...PRESETS.recommended }
+    };
+
+    if (!VARIANTS.some(v => v.key === state.variant)) state.variant = "A";
+
+    function setSurface(s) {
+      state.surface = s;
+      document.getElementById("btn-debugger").classList.toggle("active", s === "debugger");
+      document.getElementById("btn-settings").classList.toggle("active", s === "settings");
+      render();
+    }
+
+    function cycleVariant(dir) {
+      const idx = VARIANTS.findIndex(v => v.key === state.variant);
+      const next = VARIANTS[(idx + dir + VARIANTS.length) % VARIANTS.length];
+      state.variant = next.key;
+      const url = new URL(location.href);
+      url.searchParams.set("variant", next.key);
+      history.replaceState({}, "", url);
+      render();
+    }
+
+    function selectPreset(p) {
+      state.preset = p;
+      state.settings = { ...PRESETS[p] };
+      render();
+    }
+
+    function filteredChunks() {
+      return CHUNKS.filter(c => {
+        const typeOk = state.chunkFilter === "all" || c.type === state.chunkFilter;
+        const q = state.chunkSearch.trim().toLowerCase();
+        const textOk = !q || c.content.toLowerCase().includes(q) || c.heading.toLowerCase().includes(q);
+        return typeOk && textOk;
+      });
+    }
+
+    function renderInspector(chunk) {
+      if (!chunk) return `<div class="card muted">Select a chunk to inspect details</div>`;
+      return `
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <strong>Detail Inspector — Chunk #${chunk.index}</strong>
+            <span class="badge blue">${chunk.type}</span>
+          </div>
+          <div class="muted" style="font-size:12px;margin-bottom:10px;">Heading: <strong>${chunk.heading}</strong> • Page ${chunk.page} • ${chunk.chars} chars</div>
+          <div style="margin-bottom:12px;">
+            <div class="muted" style="font-size:12px;margin-bottom:4px;">Searchable Content ${chunk.type !== "text" ? "(Vision LLM Summary)" : ""}</div>
+            <div style="background:var(--surface-2);padding:10px;border-radius:6px;border:1px solid var(--border);">${chunk.content}</div>
+          </div>
+          ${chunk.original ? `
+            <div>
+              <div class="muted" style="font-size:12px;margin-bottom:4px;">Original Content (${chunk.type === "table" ? "Raw Table HTML" : "Image S3 Key"})</div>
+              <div class="mono" style="background:var(--surface-2);padding:10px;border-radius:6px;border:1px solid var(--border);overflow-x:auto;">${chunk.original.replace(/</g, "&lt;")}</div>
+            </div>
+          ` : ""}
+        </div>
+      `;
+    }
+
+    function renderChunkList() {
+      const list = filteredChunks();
+      return `
+        <div>
+          <div class="filter-row">
+            ${["all", "text", "image", "table"].map(t => `<button class="pill-btn ${state.chunkFilter === t ? "active" : ""}" onclick="state.chunkFilter='${t}';render()">${t.toUpperCase()}</button>`).join("")}
+            <input class="search-input" placeholder="Search chunks..." value="${state.chunkSearch}" oninput="state.chunkSearch=this.value;render()" />
+          </div>
+          ${list.map(c => `
+            <div class="chunk-item ${state.selectedChunkId === c.id ? "selected" : ""}" onclick="state.selectedChunkId='${c.id}';render()">
+              <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+                <span><span class="badge ${c.type === "text" ? "green" : "amber"}">${c.type}</span> <span class="muted">Page ${c.page} • ${c.heading}</span></span>
+                <span class="muted mono">${c.chars} chars</span>
+              </div>
+              <div>${c.content.slice(0, 140)}...</div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function renderStageCard(stageId) {
+      const st = STAGES.find(s => s.id === stageId) || STAGES[0];
+      return `
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <h3 style="margin:0;">${st.label}</h3>
+              <div class="muted" style="font-size:12px;">Duration: ${st.duration}</div>
+            </div>
+            <span class="badge green">${st.status}</span>
+          </div>
+          <div class="stat-grid">
+            ${Object.entries(st.metrics).map(([k, v]) => `
+              <div class="stat-box">
+                <div class="muted" style="font-size:12px;">${k}</div>
+                <div class="stat-val">${v}</div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAdvancedFields(disabled) {
+      const s = state.settings;
+      return `
+        <div class="param-grid">
+          <div class="field"><label>extraction_strategy</label><select ${disabled ? "disabled" : ""}><option ${s.extraction_strategy === "fast" ? "selected" : ""}>fast</option><option ${s.extraction_strategy === "hi_res" ? "selected" : ""}>hi_res</option><option ${s.extraction_strategy === "ocr_only" ? "selected" : ""}>ocr_only</option></select></div>
+          <div class="field"><label>chunk_strategy</label><select ${disabled ? "disabled" : ""}><option ${s.chunk_strategy === "by_title" ? "selected" : ""}>by_title</option><option ${s.chunk_strategy === "basic" ? "selected" : ""}>basic</option></select></div>
+          <div class="field"><label>max_characters</label><input type="number" value="${s.max_characters}" ${disabled ? "disabled" : ""} /></div>
+          <div class="field"><label>overlap</label><input type="number" value="${s.overlap}" ${disabled ? "disabled" : ""} /></div>
+          <div class="field"><label>search_mode (rag_strategy)</label><select ${disabled ? "disabled" : ""}><option ${s.rag_strategy === "vector" ? "selected" : ""}>vector</option><option ${s.rag_strategy === "keyword" ? "selected" : ""}>keyword</option><option ${s.rag_strategy === "hybrid" ? "selected" : ""}>hybrid</option></select></div>
+          <div class="field"><label>top_k (final_context_size)</label><input type="number" value="${s.final_context_size}" ${disabled ? "disabled" : ""} /></div>
+          <div class="field"><label>multi_query_count</label><input type="number" value="${s.num_queries}" ${disabled ? "disabled" : ""} /></div>
+          <div class="field"><label>rerank_enabled (Cohere)</label><select ${disabled ? "disabled" : ""}><option ${!s.reranking_enabled ? "selected" : ""}>false</option><option ${s.reranking_enabled ? "selected" : ""}>true</option></select></div>
+          <div class="field"><label>similarity_threshold</label><input type="number" step="0.05" value="${s.similarity_threshold}" ${disabled ? "disabled" : ""} /></div>
+        </div>
+      `;
+    }
+
+    function renderVariantA() {
+      if (state.surface === "debugger") {
+        const tabs = [...STAGES.map(s => ({ id: s.id, label: s.label })), { id: "view_chunks", label: "View Chunks" }];
+        return `
+          <div style="margin-bottom:12px;"><strong>Q3-2026-Enterprise-Report.pdf</strong> <span class="muted">• Processing Pipeline</span></div>
+          <div class="tabs">
+            ${tabs.map(t => `<button class="tab-btn ${state.activeTab === t.id ? "active" : ""}" onclick="state.activeTab='${t.id}';render()">${t.label}</button>`).join("")}
+          </div>
+          ${state.activeTab === "view_chunks"
+            ? `<div class="split-2">${renderChunkList()}${renderInspector(CHUNKS.find(c => c.id === state.selectedChunkId))}</div>`
+            : renderStageCard(state.activeTab)}
+        `;
+      }
+      const locked = state.preset !== "custom";
+      return `
+        <h2 style="margin-top:0;">Project Settings — Preset &amp; Retrieval</h2>
+        <div class="preset-grid">
+          ${[
+            ["fast", "Fast", "Vector-only, top_k=5, fast extraction"],
+            ["recommended", "Recommended", "Hybrid RRF, top_k=8, hi_res"],
+            ["high_accuracy", "High Accuracy", "Multi-query (3) + Hybrid + Cohere Rerank"],
+            ["custom", "Custom", "Unlocks all 9 Advanced parameters"]
+          ].map(([id, title, desc]) => `
+            <button class="preset-card ${state.preset === id ? "active" : ""}" onclick="selectPreset('${id}')">
+              <div style="font-weight:700;margin-bottom:4px;">${title}</div>
+              <div class="muted" style="font-size:12px;">${desc}</div>
+            </button>
+          `).join("")}
+        </div>
+        <div class="card" style="margin-bottom:14px;">
+          <strong>Agent Mode</strong>
+          <div style="display:flex;gap:10px;margin-top:8px;">
+            <button class="pill-btn ${state.agentType === "simple_rag" ? "active" : ""}" onclick="state.agentType='simple_rag';render()">simple_rag (Docs only)</button>
+            <button class="pill-btn ${state.agentType === "agentic_rag" ? "active" : ""}" onclick="state.agentType='agentic_rag';render()">agentic_rag (Docs + Tavily Web Search)</button>
+          </div>
+        </div>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <strong>Advanced Options</strong>
+            <span class="badge ${locked ? "muted" : "blue"}">${locked ? "Read-only (select Custom to edit)" : "Editable"}</span>
+          </div>
+          ${renderAdvancedFields(locked)}
+        </div>
+      `;
+    }
+
+    function renderVariantB() {
+      if (state.surface === "debugger") {
+        return `
+          <div class="stepper-layout">
+            <div>
+              <div class="muted" style="font-size:12px;margin-bottom:8px;">PIPELINE STAGES</div>
+              ${STAGES.map(s => `
+                <div class="step-item ${state.activeTab === s.id ? "active" : ""}" onclick="state.activeTab='${s.id}';render()">
+                  <span>${s.label}</span>
+                  <span class="muted mono">${s.duration}</span>
+                </div>
+              `).join("")}
+              <div class="step-item ${state.activeTab === "view_chunks" ? "active" : ""}" onclick="state.activeTab='view_chunks';render()">
+                <strong>Inspect Chunks (4)</strong>
+                <span class="badge blue">open</span>
+              </div>
+            </div>
+            <div>
+              ${state.activeTab === "view_chunks"
+                ? `<div class="split-2">${renderChunkList()}${renderInspector(CHUNKS.find(c => c.id === state.selectedChunkId))}</div>`
+                : renderStageCard(state.activeTab)}
+            </div>
+          </div>
+        `;
+      }
+      const locked = state.preset !== "custom";
+      return `
+        <div class="settings-rail">
+          <div>
+            <div class="muted" style="font-size:12px;margin-bottom:8px;">1. CHOOSE PRESET</div>
+            ${["fast", "recommended", "high_accuracy", "custom"].map(p => `
+              <div class="radio-row ${state.preset === p ? "active" : ""}" onclick="selectPreset('${p}')">
+                <strong>${p.replace("_", " ").toUpperCase()}</strong>
+                <span class="badge ${state.preset === p ? "blue" : "muted"}">${state.preset === p ? "active" : "select"}</span>
+              </div>
+            `).join("")}
+            <div class="card" style="margin-top:12px;">
+              <div class="muted" style="font-size:12px;margin-bottom:6px;">2. AGENT MODE</div>
+              <select style="width:100%;background:var(--surface-2);border:1px solid var(--border);padding:8px;border-radius:6px;" onchange="state.agentType=this.value;render()">
+                <option value="simple_rag" ${state.agentType === "simple_rag" ? "selected" : ""}>simple_rag (Docs only)</option>
+                <option value="agentic_rag" ${state.agentType === "agentic_rag" ? "selected" : ""}>agentic_rag (Docs + Tavily)</option>
+              </select>
+            </div>
+          </div>
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <strong>Parameter Table</strong>
+              <span class="badge ${locked ? "muted" : "blue"}">${locked ? "Locked by preset" : "Custom unlocked"}</span>
+            </div>
+            <table class="param-table">
+              <thead><tr><th>Parameter</th><th>Value</th></tr></thead>
+              <tbody>
+                ${Object.entries(state.settings).map(([k, v]) => `<tr><td class="mono">${k}</td><td>${locked ? `<span class="mono">${v}</span>` : `<input style="background:var(--surface-2);border:1px solid var(--border);padding:4px 8px;border-radius:4px;" value="${v}" />`}</td></tr>`).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderVariantC() {
+      const src = SOURCES.find(s => s.id === state.selectedSourceId) || SOURCES[0];
+      if (state.surface === "debugger") {
+        return `
+          <div class="workbench">
+            <div>
+              <div class="muted" style="font-size:12px;margin-bottom:8px;">PROJECT SOURCES</div>
+              ${SOURCES.map(s => `
+                <div class="source-row ${state.selectedSourceId === s.id ? "active" : ""}" onclick="state.selectedSourceId='${s.id}';render()">
+                  <div style="font-weight:600;word-break:break-word;">${s.name}</div>
+                  <div style="margin-top:4px;display:flex;justify-content:space-between;">
+                    <span class="badge ${s.status === "completed" ? "green" : "red"}">${s.status}</span>
+                    ${s.status === "failed" ? `<button class="pill-btn" onclick="event.stopPropagation();alert('Retrying from failed stage')">Retry</button>` : ""}
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+            <div>
+              <div class="mini-stages">
+                ${STAGES.map((s, i) => `<div class="mini-stage ${state.activeTab === s.id ? "active" : ""}" onclick="state.activeTab='${s.id}';render()">${i + 1}. ${s.label.split(" ")[0]}</div>`).join("")}
+              </div>
+              ${src.status === "failed" ? `<div class="card" style="border-color:var(--red);margin-bottom:12px;"><span class="badge red">Failed</span> ${src.error}</div>` : renderStageCard(state.activeTab)}
+              <div style="margin-top:12px;">${renderChunkList()}</div>
+            </div>
+            <div>${renderInspector(CHUNKS.find(c => c.id === state.selectedChunkId))}</div>
+          </div>
+        `;
+      }
+      const locked = state.preset !== "custom";
+      return `
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+            <div><strong>Quick Preset Bar</strong> <span class="muted">• ${state.agentType}</span></div>
+            <div style="display:flex;gap:6px;">
+              ${["fast", "recommended", "high_accuracy", "custom"].map(p => `<button class="pill-btn ${state.preset === p ? "active" : ""}" onclick="selectPreset('${p}')">${p}</button>`).join("")}
+              <button class="pill-btn ${state.agentType === "agentic_rag" ? "active" : ""}" onclick="state.agentType = state.agentType === 'simple_rag' ? 'agentic_rag' : 'simple_rag';render()">Web Search: ${state.agentType === "agentic_rag" ? "ON" : "OFF"}</button>
+            </div>
+          </div>
+          ${renderAdvancedFields(locked)}
+        </div>
+      `;
+    }
+
+    function render() {
+      const v = VARIANTS.find(x => x.key === state.variant);
+      document.getElementById("variant-label").textContent = `${v.key} (${v.name})`;
+      const root = document.getElementById("app");
+      if (state.variant === "A") root.innerHTML = renderVariantA();
+      else if (state.variant === "B") root.innerHTML = renderVariantB();
+      else root.innerHTML = renderVariantC();
+    }
+
+    window.addEventListener("keydown", e => {
+      if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+      if (e.key === "ArrowLeft") cycleVariant(-1);
+      if (e.key === "ArrowRight") cycleVariant(1);
+    });
+
+    render();
+  </script>
+</body>
+</html>
