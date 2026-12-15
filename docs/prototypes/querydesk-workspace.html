@@ -1,0 +1,1008 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>QueryDesk — Open Book Workspace</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --paper: #141110;
+        --sheet: #1b1715;
+        --ink: #ede6dc;
+        --muted: #9b9187;
+        --cobalt: #d2372a;
+        --rule: rgba(237, 230, 220, 0.22);
+        --rule-strong: rgba(237, 230, 220, 0.65);
+        --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+        --sans: "Inter Tight", system-ui, sans-serif;
+        --serif: "Newsreader", Georgia, serif;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: var(--sans);
+        -webkit-font-smoothing: antialiased;
+        overflow: hidden;
+      }
+
+      button {
+        font: inherit;
+        color: inherit;
+        background: none;
+        border: 0;
+        padding: 0;
+        cursor: pointer;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      .lbl {
+        font-family: var(--sans);
+        font-weight: 600;
+        font-size: 10.5px;
+        line-height: 1;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: 30px;
+        padding: 0 14px;
+        border-radius: 999px;
+        border: 1px solid var(--rule-strong);
+        transition: background-color 0.25s var(--ease), border-color 0.25s var(--ease), color 0.25s var(--ease);
+      }
+
+      .pill:hover {
+        background: rgba(237, 230, 220, 0.08);
+      }
+
+      .pill-red {
+        background: var(--cobalt);
+        border-color: var(--cobalt);
+        color: #fff;
+      }
+
+      .pill-red:hover {
+        background: #b92d21;
+        border-color: #b92d21;
+      }
+
+      /* Paper grain */
+      .grain {
+        position: fixed;
+        inset: 0;
+        z-index: 40;
+        pointer-events: none;
+        mix-blend-mode: screen;
+        opacity: 0.35;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.85 0 0 0 0 0.8 0 0 0 0 0.74 0 0 0 0.14 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+        background-repeat: repeat;
+        background-size: 220px 220px;
+      }
+
+      /* Open Book Shell */
+      .book-shell {
+        display: grid;
+        grid-template-columns: 290px 1fr;
+        height: 100vh;
+        width: 100vw;
+        background: var(--paper);
+      }
+
+      /* Left Page / Spine Index */
+      .spine-nav {
+        background: var(--paper);
+        border-right: 1px solid var(--rule);
+        box-shadow: inset -18px 0 36px -24px rgba(0, 0, 0, 0.85);
+        display: flex;
+        flex-direction: column;
+        padding: 24px 20px;
+        min-height: 0;
+      }
+
+      .nav-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 22px;
+      }
+
+      .brand-mini {
+        color: var(--cobalt);
+        font-family: var(--serif);
+        font-size: 17px;
+        letter-spacing: 0.03em;
+      }
+
+      .proj-card {
+        padding-bottom: 18px;
+        border-bottom: 1px solid var(--rule);
+        margin-bottom: 16px;
+      }
+
+      .proj-kicker {
+        color: var(--cobalt);
+        display: block;
+        margin-bottom: 8px;
+      }
+
+      .proj-title {
+        font-family: var(--serif);
+        font-weight: 400;
+        font-size: 24px;
+        line-height: 1.15;
+        margin: 0 0 14px;
+      }
+
+      .new-chat-btn {
+        width: 100%;
+        height: 36px;
+      }
+
+      .chapters-label {
+        color: var(--muted);
+        margin: 6px 0 10px;
+        display: block;
+      }
+
+      .chapters {
+        flex: 1;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding-right: 4px;
+      }
+
+      .chapter-btn {
+        text-align: left;
+        padding: 10px 14px;
+        border-radius: 12px;
+        border: 1px solid transparent;
+        font-family: var(--serif);
+        font-size: 15px;
+        color: var(--muted);
+        transition: all 0.25s var(--ease);
+      }
+
+      .chapter-btn:hover {
+        color: var(--ink);
+        background: rgba(237, 230, 220, 0.04);
+      }
+
+      .chapter-btn.on {
+        color: var(--ink);
+        background: var(--sheet);
+        border-color: rgba(210, 55, 42, 0.55);
+      }
+
+      .nav-bottom {
+        border-top: 1px solid var(--rule);
+        padding-top: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .mode-btn {
+        width: 100%;
+        justify-content: space-between;
+        height: 34px;
+        padding: 0 14px;
+        border-radius: 999px;
+        border: 1px solid var(--rule);
+        color: var(--ink);
+        transition: all 0.25s var(--ease);
+      }
+
+      .mode-btn.on {
+        background: var(--cobalt);
+        border-color: var(--cobalt);
+        color: #fff;
+      }
+
+      /* Right Open Page */
+      .page-main {
+        background: var(--sheet);
+        box-shadow: inset 24px 0 42px -28px rgba(0, 0, 0, 0.85);
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        position: relative;
+      }
+
+      .view {
+        display: none;
+        flex-direction: column;
+        height: 100%;
+        min-height: 0;
+      }
+
+      .view.on {
+        display: flex;
+      }
+
+      /* Chat Header */
+      .page-head {
+        height: 68px;
+        padding: 0 36px;
+        border-bottom: 1px solid var(--rule);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-shrink: 0;
+      }
+
+      .page-head-title {
+        font-family: var(--serif);
+        font-weight: 400;
+        font-size: 21px;
+        margin: 0;
+      }
+
+      .badge-soft {
+        display: inline-flex;
+        align-items: center;
+        height: 26px;
+        padding: 0 12px;
+        border-radius: 999px;
+        border: 1px solid rgba(210, 55, 42, 0.5);
+        color: var(--cobalt);
+      }
+
+      /* Chat Page Stream */
+      .chat-scroll {
+        flex: 1;
+        overflow-y: auto;
+        padding: 34px 48px;
+        display: flex;
+        flex-direction: column;
+        gap: 28px;
+        max-width: 860px;
+        width: 100%;
+        margin: 0 auto;
+      }
+
+      .msg-user {
+        align-self: flex-end;
+        max-width: 72%;
+        background: rgba(237, 230, 220, 0.06);
+        border: 1px solid var(--rule);
+        border-radius: 18px 18px 4px 18px;
+        padding: 14px 18px;
+        font-family: var(--serif);
+        font-size: 17px;
+        line-height: 1.5;
+      }
+
+      .msg-ai {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding-bottom: 20px;
+        border-bottom: 1px solid rgba(237, 230, 220, 0.08);
+      }
+
+      .tool-trace {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        align-self: flex-start;
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: rgba(20, 17, 16, 0.7);
+        border: 1px solid var(--rule);
+        color: var(--muted);
+      }
+
+      .tool-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--cobalt);
+      }
+
+      .ai-prose {
+        font-family: var(--serif);
+        font-size: 18px;
+        line-height: 1.65;
+        color: var(--ink);
+        white-space: pre-wrap;
+      }
+
+      /* White feather quill writing on page */
+      .pen-nib {
+        display: inline-block;
+        width: 48px;
+        height: 48px;
+        margin-left: 1px;
+        margin-top: -32px;
+        vertical-align: -4px;
+        color: #fff;
+        filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.75));
+        animation: penWrite 0.52s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        transform-origin: 4px 44px;
+        pointer-events: none;
+      }
+
+      @keyframes penWrite {
+        0% {
+          transform: translate(0px, 0px) rotate(-10deg);
+        }
+        20% {
+          transform: translate(3px, -7px) rotate(4deg);
+        }
+        40% {
+          transform: translate(6px, 2px) rotate(-4deg);
+        }
+        60% {
+          transform: translate(2px, -9px) rotate(8deg);
+        }
+        80% {
+          transform: translate(7px, 1px) rotate(-2deg);
+        }
+        100% {
+          transform: translate(0px, 0px) rotate(-10deg);
+        }
+      }
+
+      .sources-foot {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-top: 4px;
+      }
+
+      .source-chip {
+        height: 26px;
+        padding: 0 12px;
+        border-radius: 999px;
+        border: 1px solid var(--rule);
+        color: var(--muted);
+        transition: all 0.25s var(--ease);
+      }
+
+      .source-chip:hover {
+        border-color: var(--cobalt);
+        color: var(--ink);
+      }
+
+      /* Composer */
+      .composer-wrap {
+        padding: 16px 36px 24px;
+        max-width: 860px;
+        width: 100%;
+        margin: 0 auto;
+        flex-shrink: 0;
+      }
+
+      .quick-prompts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+
+      .quick-chip {
+        height: 28px;
+        padding: 0 12px;
+        border-radius: 999px;
+        border: 1px solid var(--rule);
+        color: var(--muted);
+        font-size: 11.5px;
+        transition: all 0.25s var(--ease);
+      }
+
+      .quick-chip:hover {
+        color: var(--ink);
+        border-color: var(--rule-strong);
+      }
+
+      .composer {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: var(--paper);
+        border: 1px solid var(--rule);
+        border-radius: 999px;
+        padding: 6px 8px 6px 20px;
+        transition: border-color 0.25s var(--ease);
+      }
+
+      .composer:focus-within {
+        border-color: var(--cobalt);
+      }
+
+      .composer input {
+        flex: 1;
+        background: transparent;
+        border: 0;
+        outline: none;
+        color: var(--ink);
+        font-family: var(--serif);
+        font-size: 16px;
+      }
+
+      .send-btn {
+        height: 36px;
+        padding: 0 20px;
+      }
+
+      /* Sources & Debugger View */
+      .panel-body {
+        flex: 1;
+        overflow-y: auto;
+        padding: 28px 36px;
+      }
+
+      .source-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px 20px;
+        border: 1px solid var(--rule);
+        border-radius: 14px;
+        background: rgba(20, 17, 16, 0.45);
+        margin-bottom: 12px;
+        transition: border-color 0.25s var(--ease);
+      }
+
+      .source-row:hover {
+        border-color: var(--rule-strong);
+      }
+
+      .source-name {
+        font-family: var(--serif);
+        font-size: 19px;
+        margin: 0 0 4px;
+      }
+
+      .source-meta {
+        color: var(--muted);
+      }
+
+      .status-ready {
+        border-color: rgba(111, 207, 151, 0.5);
+        color: #6fcf97;
+      }
+
+      .status-proc {
+        border-color: rgba(237, 230, 220, 0.5);
+        color: var(--ink);
+      }
+
+      .status-fail {
+        border-color: rgba(210, 55, 42, 0.7);
+        color: var(--cobalt);
+      }
+
+      /* Pipeline Debugger (Variant A) */
+      .stage-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 22px;
+      }
+
+      .stage-tab {
+        height: 30px;
+        padding: 0 13px;
+        border-radius: 999px;
+        border: 1px solid var(--rule);
+        color: var(--muted);
+        transition: all 0.25s var(--ease);
+      }
+
+      .stage-tab.on {
+        background: var(--cobalt);
+        border-color: var(--cobalt);
+        color: #fff;
+      }
+
+      .dbg-split {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+      }
+
+      .dbg-box {
+        border: 1px solid var(--rule);
+        border-radius: 14px;
+        padding: 18px;
+        background: rgba(20, 17, 16, 0.55);
+      }
+
+      .chunk-card {
+        border: 1px solid var(--rule);
+        border-radius: 12px;
+        padding: 14px;
+        margin-top: 10px;
+        cursor: pointer;
+        transition: border-color 0.25s var(--ease);
+      }
+
+      .chunk-card.on {
+        border-color: var(--cobalt);
+        background: rgba(210, 55, 42, 0.06);
+      }
+
+      /* Settings (Variant A) */
+      .preset-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+        margin-bottom: 24px;
+      }
+
+      .preset-card {
+        text-align: left;
+        border: 1px solid var(--rule);
+        border-radius: 14px;
+        padding: 16px;
+        background: rgba(20, 17, 16, 0.45);
+        transition: all 0.25s var(--ease);
+      }
+
+      .preset-card.on {
+        border-color: var(--cobalt);
+        background: rgba(210, 55, 42, 0.08);
+      }
+
+      .preset-title {
+        font-family: var(--serif);
+        font-size: 19px;
+        margin: 8px 0 4px;
+      }
+
+      .param-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+      }
+
+      .param-box {
+        border: 1px solid var(--rule);
+        border-radius: 14px;
+        padding: 16px;
+        background: rgba(20, 17, 16, 0.45);
+      }
+
+      .param-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 8px 0;
+        border-bottom: 1px solid rgba(237, 230, 220, 0.08);
+        font-size: 13px;
+      }
+
+      .param-row:last-child {
+        border-bottom: 0;
+      }
+
+      /* Modal */
+      .qd-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 80;
+        background: rgba(12, 10, 9, 0.78);
+        backdrop-filter: blur(6px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+
+      .qd-backdrop.open {
+        display: flex;
+      }
+
+      .qd-modal {
+        width: min(94vw, 480px);
+        background: var(--sheet);
+        border: 1px solid rgba(237, 230, 220, 0.28);
+        border-radius: 18px;
+        padding: 26px;
+      }
+
+      .dropzone {
+        border: 1px dashed var(--rule-strong);
+        border-radius: 14px;
+        padding: 32px 20px;
+        text-align: center;
+        margin: 16px 0;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="grain" aria-hidden="true"></div>
+
+    <div class="book-shell">
+      <!-- Left Spine / Index -->
+      <aside class="spine-nav">
+        <div class="nav-top">
+          <a href="querydesk-bookshelf.html" class="lbl pill">← SHELF</a>
+          <span class="brand-mini">QueryDesk</span>
+        </div>
+
+        <div class="proj-card">
+          <span class="lbl proj-kicker">AGENTIC RAG · 4 SOURCES</span>
+          <h1 class="proj-title">Supabase Docs Assistant</h1>
+          <button type="button" class="lbl pill pill-red new-chat-btn" id="newChatBtn">+ NEW CHAT</button>
+        </div>
+
+        <span class="lbl chapters-label">CHAT SESSIONS</span>
+        <div class="chapters" id="chaptersList">
+          <button type="button" class="chapter-btn on">API Auth &amp; RLS Questions</button>
+          <button type="button" class="chapter-btn">Edge Functions Cold Starts</button>
+          <button type="button" class="chapter-btn">pgvector HNSW Indexing</button>
+        </div>
+
+        <div class="nav-bottom">
+          <button type="button" class="lbl mode-btn on" data-view="chatView"><span>CHAT</span><span>●</span></button>
+          <button type="button" class="lbl mode-btn" data-view="sourcesView"><span>SOURCES</span><span>4</span></button>
+          <button type="button" class="lbl mode-btn" data-view="settingsView"><span>SETTINGS</span><span>PRESET</span></button>
+        </div>
+      </aside>
+
+      <!-- Right Open Page -->
+      <main class="page-main">
+        <!-- 1. Chat View -->
+        <section class="view on" id="chatView">
+          <header class="page-head">
+            <h2 class="page-head-title" id="chatTitle">API Auth &amp; RLS Questions</h2>
+            <span class="lbl badge-soft">AGENTIC RAG · TAVILY ENABLED</span>
+          </header>
+
+          <div class="chat-scroll" id="chatScroll">
+            <div class="msg-user">How does Supabase verify Clerk JWTs inside Row-Level Security policies?</div>
+            <div class="msg-ai">
+              <div class="tool-trace lbl">
+                <span class="tool-dot"></span>
+                <span>SEARCHED PROJECT DOCS (4 CHUNKS) · SEARCHED WEB: "CLERK SUPABASE JWT RLS"</span>
+              </div>
+              <div class="ai-prose">To enforce Row-Level Security using Clerk tokens, pass the Clerk session JWT in the Authorization header and read the `sub` claim via `auth.jwt() ->> 'sub'` inside your Postgres policy. Ensure your Clerk JWT template uses the exact Supabase signing secret so Postgres verifies the signature before evaluating the row filter.</div>
+              <div class="sources-foot">
+                <span class="lbl" style="color: var(--muted);">SOURCES:</span>
+                <button type="button" class="lbl source-chip">architecture.pdf · p. 4</button>
+                <button type="button" class="lbl source-chip">supabase.com/docs/rls</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="composer-wrap">
+            <div class="quick-prompts">
+              <button type="button" class="quick-chip" data-prompt="Summarize the 6-stage ingestion pipeline in this project.">Try: "Summarize the 6-stage ingestion pipeline…"</button>
+              <button type="button" class="quick-chip" data-prompt="Compare Fast vs High Accuracy presets for table-heavy PDFs.">Try: "Compare Fast vs High Accuracy presets…"</button>
+            </div>
+            <form class="composer" id="chatForm">
+              <input type="text" id="chatInput" placeholder="Ask a question — watch the pen write on the page…" />
+              <button type="submit" class="lbl pill pill-red send-btn">ASK</button>
+            </form>
+          </div>
+        </section>
+
+        <!-- 2. Sources & Pipeline Debugger View -->
+        <section class="view" id="sourcesView">
+          <header class="page-head">
+            <h2 class="page-head-title" id="sourcesTitle">Knowledge Sources</h2>
+            <div style="display:flex; gap:10px;">
+              <button type="button" class="lbl pill" id="backToSourcesBtn" style="display:none;">← ALL SOURCES</button>
+              <button type="button" class="lbl pill pill-red" id="addSourceBtn">+ ADD SOURCE</button>
+            </div>
+          </header>
+
+          <div class="panel-body" id="sourcesListBody">
+            <div class="source-row">
+              <div>
+                <h3 class="source-name">https://supabase.com/docs</h3>
+                <span class="lbl source-meta">WEBSITE · SCRAPINGBEE · 10 CHUNKS</span>
+              </div>
+              <div style="display:flex; gap:10px; align-items:center;">
+                <span class="lbl pill status-ready">READY</span>
+                <button type="button" class="lbl pill open-dbg-btn">INSPECT PIPELINE</button>
+              </div>
+            </div>
+            <div class="source-row">
+              <div>
+                <h3 class="source-name">architecture-v2.pdf</h3>
+                <span class="lbl source-meta">PDF · 4.2 MB · UNSTRUCTURED</span>
+              </div>
+              <div style="display:flex; gap:10px; align-items:center;">
+                <span class="lbl pill status-proc">PARTITIONING</span>
+                <button type="button" class="lbl pill open-dbg-btn">INSPECT PIPELINE</button>
+              </div>
+            </div>
+            <div class="source-row">
+              <div>
+                <h3 class="source-name">q4-metrics.docx</h3>
+                <span class="lbl source-meta">DOCX · 1.8 MB · FAILED AT SUMMARISATION</span>
+              </div>
+              <div style="display:flex; gap:10px; align-items:center;">
+                <span class="lbl pill status-fail">FAILED</span>
+                <button type="button" class="lbl pill pill-red">RETRY STAGE</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-body" id="debuggerBody" style="display:none;">
+            <div class="stage-tabs">
+              <button type="button" class="lbl stage-tab">UPLOAD TO S3</button>
+              <button type="button" class="lbl stage-tab">QUEUED</button>
+              <button type="button" class="lbl stage-tab">PARTITIONING</button>
+              <button type="button" class="lbl stage-tab">CHUNKING</button>
+              <button type="button" class="lbl stage-tab">SUMMARISATION</button>
+              <button type="button" class="lbl stage-tab">VECTORIZATION</button>
+              <button type="button" class="lbl stage-tab on">VIEW CHUNKS</button>
+            </div>
+            <div class="dbg-split">
+              <div class="dbg-box">
+                <span class="lbl" style="color:var(--muted);">CONTENT CHUNKS (10 OF 10)</span>
+                <div class="chunk-card on">
+                  <span class="lbl badge-soft">TEXT · PAGE 1 · 817 CHARS</span>
+                  <p style="font-family:var(--serif); font-size:15px; margin:10px 0 0; line-height:1.45;">Supabase is the Postgres development platform. Start your project with a Postgres database, Authentication, instant APIs, Edge Functions…</p>
+                </div>
+                <div class="chunk-card">
+                  <span class="lbl pill" style="height:24px;">TABLE · PAGE 3 · 612 CHARS</span>
+                  <p style="font-family:var(--serif); font-size:15px; margin:10px 0 0; line-height:1.45;">Vision LLM Summary: Comparison of Free, Pro, and Enterprise compute limits and pgvector connection pooling…</p>
+                </div>
+              </div>
+              <div class="dbg-box">
+                <span class="lbl" style="color:var(--cobalt);">DETAIL INSPECTOR</span>
+                <p style="font-family:var(--serif); font-size:16px; line-height:1.6; margin-top:14px;">Supabase is the Postgres development platform. Start your project with a Postgres database, Authentication, instant APIs, Edge Functions, Realtime subscriptions, Storage, and Vector embeddings.</p>
+                <div style="margin-top:16px; display:flex; gap:8px; flex-wrap:wrap;">
+                  <span class="lbl pill" style="height:24px;">INDEX: 0</span>
+                  <span class="lbl pill" style="height:24px;">EMBEDDING: 1536D</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. Settings View (Variant A) -->
+        <section class="view" id="settingsView">
+          <header class="page-head">
+            <h2 class="page-head-title">Project Settings</h2>
+            <span class="lbl pill status-ready">SAVED</span>
+          </header>
+
+          <div class="panel-body">
+            <span class="lbl" style="color:var(--muted); display:block; margin-bottom:12px;">RETRIEVAL PRESET</span>
+            <div class="preset-grid">
+              <button type="button" class="preset-card">
+                <span class="lbl" style="color:var(--muted);">LOW LATENCY</span>
+                <div class="preset-title">Fast</div>
+                <span style="font-size:12.5px; color:var(--muted);">Basic chunking, vector-only</span>
+              </button>
+              <button type="button" class="preset-card on">
+                <span class="lbl" style="color:var(--cobalt);">DEFAULT</span>
+                <div class="preset-title">Recommended</div>
+                <span style="font-size:12.5px; color:var(--muted);">By-title + hybrid search</span>
+              </button>
+              <button type="button" class="preset-card">
+                <span class="lbl" style="color:var(--muted);">COHERE RERANK</span>
+                <div class="preset-title">High Accuracy</div>
+                <span style="font-size:12.5px; color:var(--muted);">Multi-query + reranking</span>
+              </button>
+              <button type="button" class="preset-card">
+                <span class="lbl" style="color:var(--muted);">UNLOCK ALL</span>
+                <div class="preset-title">Custom</div>
+                <span style="font-size:12.5px; color:var(--muted);">Edit all 9 parameters</span>
+              </button>
+            </div>
+
+            <span class="lbl" style="color:var(--muted); display:block; margin-bottom:12px;">ADVANCED PARAMETERS (READ-ONLY ON RECOMMENDED)</span>
+            <div class="param-grid">
+              <div class="param-box">
+                <span class="lbl" style="color:var(--cobalt); display:block; margin-bottom:10px;">INGESTION &amp; CHUNKING</span>
+                <div class="param-row"><span>Extraction</span><span>hi_res</span></div>
+                <div class="param-row"><span>Strategy</span><span>by_title</span></div>
+                <div class="param-row"><span>Max chars</span><span>1500</span></div>
+              </div>
+              <div class="param-box">
+                <span class="lbl" style="color:var(--cobalt); display:block; margin-bottom:10px;">SEARCH &amp; RETRIEVAL</span>
+                <div class="param-row"><span>Mode</span><span>hybrid</span></div>
+                <div class="param-row"><span>Top K</span><span>8</span></div>
+                <div class="param-row"><span>Multi-query</span><span>3</span></div>
+              </div>
+              <div class="param-box">
+                <span class="lbl" style="color:var(--cobalt); display:block; margin-bottom:10px;">RERANKING &amp; AGENT</span>
+                <div class="param-row"><span>Rerank</span><span>Off</span></div>
+                <div class="param-row"><span>Threshold</span><span>0.35</span></div>
+                <div class="param-row"><span>Agent Mode</span><span>agentic_rag</span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Add Source Modal -->
+    <div class="qd-backdrop" id="addSourceModal">
+      <div class="qd-modal">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+          <h2 style="font-family:var(--serif); font-weight:400; font-size:28px; margin:0;">Add Knowledge Source</h2>
+          <button type="button" class="lbl pill" id="closeAddSource">CLOSE</button>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="lbl pill pill-red" id="tabUpload">UPLOAD FILE</button>
+          <button type="button" class="lbl pill" id="tabUrl">WEBSITE URL</button>
+        </div>
+        <div class="dropzone" id="uploadPane">
+          <p style="font-family:var(--serif); font-size:17px; color:var(--ink); margin:0 0 6px;">Drop PDF, DOCX, or PPTX here</p>
+          <span class="lbl">DIRECT S3 PRESIGNED UPLOAD · MAX 50MB</span>
+        </div>
+        <div id="urlPane" style="display:none; margin:16px 0;">
+          <input type="url" placeholder="https://docs.example.com" style="width:100%; background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:12px 14px; color:var(--ink); font-family:var(--sans);" />
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:10px;">
+          <button type="button" class="lbl pill" id="cancelAddSource">CANCEL</button>
+          <button type="button" class="lbl pill pill-red" id="submitAddSource">UPLOAD &amp; PROCESS</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        'use strict';
+
+        // View switching
+        const modeBtns = document.querySelectorAll('.mode-btn');
+        const views = document.querySelectorAll('.view');
+        modeBtns.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            modeBtns.forEach(function (b) { b.classList.remove('on'); });
+            btn.classList.add('on');
+            views.forEach(function (v) { v.classList.remove('on'); });
+            document.getElementById(btn.dataset.view).classList.add('on');
+          });
+        });
+
+        // Pen-writing AI streaming simulation
+        const chatForm = document.getElementById('chatForm');
+        const chatInput = document.getElementById('chatInput');
+        const chatScroll = document.getElementById('chatScroll');
+
+        const PEN_SVG =
+          '<svg class="pen-nib" viewBox="0 0 48 48" fill="none" aria-hidden="true">' +
+          '<path d="M4 44 L10 38" stroke="#D2372A" stroke-width="2.2" stroke-linecap="round"/>' +
+          '<path d="M9 39 C13 24, 24 11, 43 4 C40 16, 33 27, 21 34 L15 35 L18 30 L11 33 Z" fill="#EDE6DC" fill-opacity="0.95" stroke="#FFFFFF" stroke-width="1.2" stroke-linejoin="round"/>' +
+          '<path d="M8 40 C16 30, 27 18, 42 5" stroke="#9B9187" stroke-width="1.1" stroke-linecap="round"/>' +
+          '<path d="M24 16 L20 12 M30 11 L27 7 M35 8 L33 5 M21 27 L27 29 M16 31 L22 33" stroke="#141110" stroke-width="1" stroke-linecap="round" opacity="0.45"/>' +
+          '</svg>';
+
+        function streamPenReply(question) {
+          const userEl = document.createElement('div');
+          userEl.className = 'msg-user';
+          userEl.textContent = question;
+          chatScroll.appendChild(userEl);
+
+          const aiEl = document.createElement('div');
+          aiEl.className = 'msg-ai';
+
+          const trace = document.createElement('div');
+          trace.className = 'tool-trace lbl';
+          trace.innerHTML = '<span class="tool-dot"></span><span>SEARCHING PROJECT DOCS…</span>';
+          aiEl.appendChild(trace);
+
+          const prose = document.createElement('div');
+          prose.className = 'ai-prose';
+          aiEl.appendChild(prose);
+
+          chatScroll.appendChild(aiEl);
+          chatScroll.scrollTop = chatScroll.scrollHeight;
+
+          const reply =
+            'Based on your indexed project sources, each uploaded document moves through six transparent Celery stages: S3 upload, queue dispatch, Unstructured partitioning, by-title chunking, Vision LLM summarisation for tables and images, and pgvector + tsvector indexing.\n\nBecause every stage writes progress into the source record, you can inspect extracted elements or retry directly from a failed stage without re-uploading.';
+
+          setTimeout(function () {
+            trace.innerHTML = '<span class="tool-dot"></span><span>SEARCHED PROJECT DOCS (5 CHUNKS) · HYBRID RRF</span>';
+            let i = 0;
+            function step() {
+              i += 2;
+              const slice = reply.slice(0, i);
+              if (i < reply.length) {
+                prose.innerHTML = slice + PEN_SVG;
+                chatScroll.scrollTop = chatScroll.scrollHeight;
+                requestAnimationFrame(step);
+              } else {
+                prose.textContent = reply;
+                const foot = document.createElement('div');
+                foot.className = 'sources-foot';
+                foot.innerHTML =
+                  '<span class="lbl" style="color:var(--muted);">SOURCES:</span>' +
+                  '<button type="button" class="lbl source-chip">celery-pipeline.md · p. 2</button>' +
+                  '<button type="button" class="lbl source-chip">architecture-v2.pdf · p. 7</button>';
+                aiEl.appendChild(foot);
+                chatScroll.scrollTop = chatScroll.scrollHeight;
+              }
+            }
+            requestAnimationFrame(step);
+          }, 550);
+        }
+
+        chatForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          const q = chatInput.value.trim();
+          if (!q) return;
+          chatInput.value = '';
+          streamPenReply(q);
+        });
+
+        document.querySelectorAll('.quick-chip').forEach(function (chip) {
+          chip.addEventListener('click', function () {
+            streamPenReply(chip.dataset.prompt);
+          });
+        });
+
+        // Debugger toggle
+        const sourcesListBody = document.getElementById('sourcesListBody');
+        const debuggerBody = document.getElementById('debuggerBody');
+        const backToSourcesBtn = document.getElementById('backToSourcesBtn');
+        const sourcesTitle = document.getElementById('sourcesTitle');
+
+        document.querySelectorAll('.open-dbg-btn').forEach(function (b) {
+          b.addEventListener('click', function () {
+            sourcesListBody.style.display = 'none';
+            debuggerBody.style.display = 'block';
+            backToSourcesBtn.style.display = 'inline-flex';
+            sourcesTitle.textContent = 'Processing Pipeline Debugger';
+          });
+        });
+
+        backToSourcesBtn.addEventListener('click', function () {
+          debuggerBody.style.display = 'none';
+          sourcesListBody.style.display = 'block';
+          backToSourcesBtn.style.display = 'none';
+          sourcesTitle.textContent = 'Knowledge Sources';
+        });
+
+        // Add Source modal
+        const addModal = document.getElementById('addSourceModal');
+        document.getElementById('addSourceBtn').addEventListener('click', function () { addModal.classList.add('open'); });
+        ['closeAddSource', 'cancelAddSource', 'submitAddSource'].forEach(function (id) {
+          document.getElementById(id).addEventListener('click', function () { addModal.classList.remove('open'); });
+        });
+        document.getElementById('tabUpload').addEventListener('click', function () {
+          document.getElementById('uploadPane').style.display = 'block';
+          document.getElementById('urlPane').style.display = 'none';
+          this.classList.add('pill-red');
+          document.getElementById('tabUrl').classList.remove('pill-red');
+        });
+        document.getElementById('tabUrl').addEventListener('click', function () {
+          document.getElementById('uploadPane').style.display = 'none';
+          document.getElementById('urlPane').style.display = 'block';
+          this.classList.add('pill-red');
+          document.getElementById('tabUpload').classList.remove('pill-red');
+        });
+      })();
+    </script>
+  </body>
+</html>
