@@ -1,0 +1,32 @@
+@import "tailwindcss";
+
+:root {
+  --qd-paper: #141110;
+  --qd-sheet: #1b1715;
+  --qd-ink: #ede6dc;
+  --qd-ink-muted: #a69c91;
+  --qd-accent: #d2372a;
+  --qd-rule: rgba(237, 230, 220, 0.14);
+}
+
+html,
+body {
+  background-color: var(--qd-paper);
+  color: var(--qd-ink);
+  font-family: var(--font-inter-tight), system-ui, sans-serif;
+}
+
+.font-editorial {
+  font-family: var(--font-newsreader), Georgia, serif;
+}
+
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgba(12, 10, 9, 0.78);
+  backdrop-filter: blur(4px);
+}

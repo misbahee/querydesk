@@ -3,3 +3,11 @@ AGENTS.md
 CODING_STANDARDS.md
 GLOSSARY.md
 docs/agents/
+.venv/
+__pycache__/
+node_modules/
+.next/
+.env
+.env.local
+.ruff_cache/
+.pytest_cache/
