@@ -11,3 +11,11 @@ node_modules/
 .env.local
 .ruff_cache/
 .pytest_cache/
+lessons/
+learning-records/
+MISSION.md
+RESOURCES.md
+NOTES.md
+assets/
+reference/
+*.tsbuildinfo

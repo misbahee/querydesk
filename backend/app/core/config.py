@@ -12,8 +12,8 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+asyncpg://querydesk:querydesk@localhost:5432/querydesk_test"
     redis_url: str = "redis://localhost:6379/0"
-    clerk_jwks_url: str = ""
-    clerk_issuer: str = ""
+    clerk_secret_key: str = ""
+    clerk_jwt_key: str = ""
     cors_origins: list[str] = ["http://localhost:3000"]
     log_level: str = "INFO"
 

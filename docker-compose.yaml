@@ -1,0 +1,115 @@
+name: "querydesk"
+
+services:
+  db:
+    image: "pgvector/pgvector:pg16"
+    restart: "unless-stopped"
+    ports:
+      - "5432:5432"
+    environment:
+      - "POSTGRES_USER=querydesk_user"
+      - "POSTGRES_PASSWORD=1149"
+      - "POSTGRES_DB=querydesk_db"
+    healthcheck:
+      test: [ "CMD", "pg_isready", "-U", "querydesk_user", "-d", "querydesk_db" ]
+      interval: "5s"
+      timeout: "5s"
+      retries: 5
+    volumes:
+      - "querydesk_db_data:/var/lib/postgresql/data"
+
+  valkey:
+    image: "valkey/valkey:8-alpine"
+    restart: "unless-stopped"
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: [ "CMD", "valkey-cli", "ping" ]
+      interval: "5s"
+      timeout: "5s"
+      retries: 5
+    volumes:
+      - "querydesk_valkey_data:/data"
+
+  rustfs:
+    image: "rustfs/rustfs:latest"
+    restart: "unless-stopped"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      - "RUSTFS_ACCESS_KEY=rustfsadmin"
+      - "RUSTFS_SECRET_KEY=rustfsadmin"
+    volumes:
+      - "querydesk_rustfs_data:/data"
+
+  migrate:
+    build: "./backend"
+    image: querydesk-backend:latest
+    restart: "no"
+    command: [ "/app/.venv/bin/alembic", "upgrade", "head" ]
+    environment:
+      - "DATABASE_URL=postgresql+asyncpg://querydesk_user:1149@db:5432/querydesk_db"
+    env_file:
+      - path: "./backend/.env"
+        required: false
+    depends_on:
+      db:
+        condition: "service_healthy"
+
+  backend:
+    build: "./backend"
+    image: querydesk-backend:latest
+    restart: "unless-stopped"
+    ports:
+      - "8000:8000"
+    environment:
+      - "DATABASE_URL=postgresql+asyncpg://querydesk_user:1149@db:5432/querydesk_db"
+      - "REDIS_URL=redis://valkey:6379/0"
+    env_file:
+      - path: "./backend/.env"
+        required: false
+    depends_on:
+      db:
+        condition: "service_healthy"
+      valkey:
+        condition: "service_healthy"
+      migrate:
+        condition: "service_completed_successfully"
+
+  celery-worker:
+    build: "./backend"
+    image: querydesk-backend:latest
+    restart: "unless-stopped"
+    command: [ "/app/.venv/bin/celery", "-A", "app.core.celery_app:celery_app", "worker", "--loglevel=info" ]
+    environment:
+      - "DATABASE_URL=postgresql+asyncpg://querydesk_user:1149@db:5432/querydesk_db"
+      - "REDIS_URL=redis://valkey:6379/0"
+    env_file:
+      - path: "./backend/.env"
+        required: false
+    depends_on:
+      db:
+        condition: "service_healthy"
+      valkey:
+        condition: "service_healthy"
+      migrate:
+        condition: "service_completed_successfully"
+
+  frontend:
+    build: "./frontend"
+    restart: "unless-stopped"
+    ports:
+      - "3000:3000"
+    environment:
+      - "NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1"
+    env_file:
+      - path: "./frontend/.env.local"
+        required: false
+    depends_on:
+      - "backend"
+
+volumes:
+  querydesk_db_data:
+  querydesk_valkey_data:
+  querydesk_rustfs_data:

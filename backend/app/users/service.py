@@ -1,15 +1,13 @@
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from app.users.models import User
-from app.users.repository import UserRepository
+from app.users.uow import UserUnitOfWork
 
 
 class UserService:
     """Business logic for User provisioning and lookup."""
 
-    def __init__(self, db: AsyncSession) -> None:
-        """Initialize the service with an async database session."""
-        self._repository = UserRepository(db)
+    def __init__(self, uow: UserUnitOfWork) -> None:
+        """Initialize the service with a UserUnitOfWork."""
+        self._uow = uow
 
     async def upsert_from_clerk(
         self,
@@ -18,7 +16,10 @@ class UserService:
         email: str | None,
     ) -> User:
         """Idempotently provision or update a User from verified Clerk JWT claims."""
-        return await self._repository.upsert_by_clerk_id(
-            clerk_user_id=clerk_user_id,
-            email=email,
-        )
+        async with self._uow as uow:
+            user = await uow.users.upsert_by_clerk_id(
+                clerk_user_id=clerk_user_id,
+                email=email,
+            )
+            await uow.commit()
+            return user

@@ -1,6 +1,9 @@
 from celery import Celery
 
 from app.core.config import settings
+from app.core.logging import configure_logging
+
+configure_logging(settings.log_level)
 
 celery_app = Celery(
     "querydesk",
@@ -14,4 +17,5 @@ celery_app.conf.update(
     result_serializer="json",
     timezone="UTC",
     enable_utc=True,
+    worker_hijack_root_logger=False,
 )

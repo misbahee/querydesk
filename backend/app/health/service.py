@@ -1,10 +1,7 @@
-from redis.asyncio import Redis
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.core.config import settings
 from app.core.logging import get_logger
-from app.health.repository import HealthRepository
+from app.health.redis import RedisHealthClient
 from app.health.schemas import HealthResponse, ServiceStatus
+from app.health.uow import HealthUnitOfWork
 
 logger = get_logger(__name__)
 
@@ -12,9 +9,14 @@ logger = get_logger(__name__)
 class HealthService:
     """Checks connectivity to PostgreSQL and Redis."""
 
-    def __init__(self, db: AsyncSession) -> None:
-        """Initialize the service with an async database session."""
-        self._repository = HealthRepository(db)
+    def __init__(
+        self,
+        uow: HealthUnitOfWork,
+        redis_client: RedisHealthClient,
+    ) -> None:
+        """Initialize the service with Postgres UoW and Redis health probes."""
+        self._uow = uow
+        self._redis_client = redis_client
 
     async def check(self) -> HealthResponse:
         """Verify PostgreSQL and Redis connectivity and return their statuses."""
@@ -29,19 +31,17 @@ class HealthService:
 
     async def _check_postgres(self) -> ServiceStatus:
         try:
-            await self._repository.ping()
+            async with self._uow as uow:
+                await uow.health.ping()
             return "ok"
         except Exception:
             logger.exception("health_check_postgres_failed")
             return "error"
 
     async def _check_redis(self) -> ServiceStatus:
-        client = Redis.from_url(settings.redis_url)
         try:
-            await client.ping()
+            await self._redis_client.ping()
             return "ok"
         except Exception:
             logger.exception("health_check_redis_failed")
             return "error"
-        finally:
-            await client.aclose()

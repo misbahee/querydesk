@@ -1,21 +1,21 @@
-from collections.abc import AsyncGenerator, AsyncIterator
+from collections.abc import AsyncIterator
 
 import pytest
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
 from app.core.base import Base
 from app.core.config import settings
-from app.core.database import get_db
+from app.core.database import get_session_factory
 from app.main import app
 from app.users import models as _users_models  # noqa: F401
 
 
 @pytest.fixture(autouse=True)
 async def _prepare_database() -> AsyncIterator[None]:
-    """Ensure schema exists, truncate tables per test, and override get_db with NullPool."""
+    """Ensure schema exists, truncate tables per test, and override session factory."""
     test_engine = create_async_engine(settings.database_url, poolclass=NullPool)
     test_session_factory = async_sessionmaker(test_engine, expire_on_commit=False)
 
@@ -24,15 +24,11 @@ async def _prepare_database() -> AsyncIterator[None]:
         await conn.run_sync(Base.metadata.create_all)
         await conn.execute(text("TRUNCATE TABLE users CASCADE"))
 
-    async def _override_get_db() -> AsyncGenerator[AsyncSession]:
-        async with test_session_factory() as session:
-            yield session
-
-    app.dependency_overrides[get_db] = _override_get_db
+    app.dependency_overrides[get_session_factory] = lambda: test_session_factory
     try:
         yield
     finally:
-        app.dependency_overrides.pop(get_db, None)
+        app.dependency_overrides.pop(get_session_factory, None)
         await test_engine.dispose()
 
 

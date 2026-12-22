@@ -10,7 +10,7 @@ from app.core.exceptions import AuthenticationError, DomainError
 from app.core.logging import configure_logging, get_logger
 from app.core.middleware import LoggingMiddleware
 
-configure_logging()
+configure_logging(settings.log_level)
 logger = get_logger(__name__)
 
 EXCEPTION_STATUS_MAP: dict[type[DomainError], int] = {

@@ -29,5 +29,4 @@ class UserRepository:
             .returning(User)
         )
         result = await self._db.execute(stmt)
-        await self._db.commit()
         return result.scalar_one()
