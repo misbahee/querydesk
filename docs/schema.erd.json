@@ -1,0 +1,1039 @@
+{
+  "$schema": "https://raw.githubusercontent.com/dineug/erd-editor/main/json-schema/schema.json",
+  "version": "3.0.0",
+  "settings": {
+    "originX": 0,
+    "originY": 0,
+    "zoomLevel": 1,
+    "show": 431,
+    "database": 16,
+    "databaseName": "querydesk",
+    "canvasType": "ERD",
+    "language": 1,
+    "tableNameCase": 4,
+    "columnNameCase": 2,
+    "bracketType": 1,
+    "relationshipDataTypeSync": true,
+    "columnOrder": [
+      1,
+      2,
+      4,
+      8,
+      16,
+      32,
+      64
+    ],
+    "maxWidthComment": -1,
+    "lockSettings": 63
+  },
+  "doc": {
+    "tableIds": [
+      "users",
+      "projects",
+      "project_settings",
+      "sources",
+      "chunks",
+      "chat_sessions",
+      "chat_messages"
+    ],
+    "relationshipIds": [
+      "rel_users_projects",
+      "rel_projects_settings",
+      "rel_projects_sources",
+      "rel_users_sources",
+      "rel_sources_chunks",
+      "rel_projects_chunks",
+      "rel_projects_chat_sessions",
+      "rel_users_chat_sessions",
+      "rel_chat_sessions_messages",
+      "rel_users_chat_messages"
+    ],
+    "indexIds": [
+      "idx_chunks_project_id",
+      "idx_chunks_source_chunk_idx",
+      "idx_chunks_embedding_hnsw",
+      "idx_chunks_fts_gin"
+    ]
+  },
+  "collections": {
+    "tableEntities": {
+      "chat_messages": {
+        "id": "chat_messages",
+        "name": "chat_messages",
+        "comment": "Messages with citations, tool_calls, and LangSmith trace_id",
+        "columnIds": [
+          "chat_messages__id",
+          "chat_messages__chat_session_id",
+          "chat_messages__user_id",
+          "chat_messages__role",
+          "chat_messages__content",
+          "chat_messages__citations",
+          "chat_messages__tool_calls",
+          "chat_messages__trace_id",
+          "chat_messages__created_at"
+        ],
+        "ui": {
+          "x": 1772,
+          "y": 464
+        }
+      },
+      "chat_sessions": {
+        "id": "chat_sessions",
+        "name": "chat_sessions",
+        "comment": "Conversation threads scoped to a Project",
+        "columnIds": [
+          "chat_sessions__id",
+          "chat_sessions__project_id",
+          "chat_sessions__user_id",
+          "chat_sessions__title",
+          "chat_sessions__created_at",
+          "chat_sessions__updated_at"
+        ],
+        "ui": {
+          "x": 1080,
+          "y": 560
+        }
+      },
+      "chunks": {
+        "id": "chunks",
+        "name": "chunks",
+        "comment": "Extracted text/table/image chunks with pgvector & FTS",
+        "columnIds": [
+          "chunks__id",
+          "chunks__source_id",
+          "chunks__project_id",
+          "chunks__chunk_index",
+          "chunks__type",
+          "chunks__content",
+          "chunks__original_content",
+          "chunks__page_number",
+          "chunks__char_count",
+          "chunks__embedding",
+          "chunks__fts",
+          "chunks__created_at"
+        ],
+        "ui": {
+          "x": 2028,
+          "y": 72
+        }
+      },
+      "project_settings": {
+        "id": "project_settings",
+        "name": "project_settings",
+        "comment": "1:1 Preset & 9-parameter RAG config",
+        "columnIds": [
+          "project_settings__id",
+          "project_settings__project_id",
+          "project_settings__preset",
+          "project_settings__rag_strategy",
+          "project_settings__agent_type",
+          "project_settings__embedding_model",
+          "project_settings__extraction_strategy",
+          "project_settings__chunk_strategy",
+          "project_settings__max_characters",
+          "project_settings__overlap",
+          "project_settings__chunks_per_search",
+          "project_settings__final_context_size",
+          "project_settings__similarity_threshold",
+          "project_settings__num_queries",
+          "project_settings__reranking_enabled",
+          "project_settings__reranking_model",
+          "project_settings__vector_weight",
+          "project_settings__keyword_weight",
+          "project_settings__created_at",
+          "project_settings__updated_at"
+        ],
+        "ui": {
+          "x": 562.1377,
+          "y": 821.2399
+        }
+      },
+      "projects": {
+        "id": "projects",
+        "name": "projects",
+        "comment": "Private user workspaces grouping Sources & Chat Sessions",
+        "columnIds": [
+          "projects__id",
+          "projects__owner_id",
+          "projects__name",
+          "projects__description",
+          "projects__created_at",
+          "projects__updated_at"
+        ],
+        "ui": {
+          "x": 677.9308,
+          "y": 220.0002
+        }
+      },
+      "sources": {
+        "id": "sources",
+        "name": "sources",
+        "comment": "Uploaded files or website URLs + 6-stage pipeline state",
+        "columnIds": [
+          "sources__id",
+          "sources__project_id",
+          "sources__user_id",
+          "sources__source_type",
+          "sources__name",
+          "sources__source_url",
+          "sources__s3_key",
+          "sources__file_size",
+          "sources__file_type",
+          "sources__processing_status",
+          "sources__processing_details",
+          "sources__task_id",
+          "sources__error_message",
+          "sources__created_at",
+          "sources__updated_at"
+        ],
+        "ui": {
+          "x": 1302.4136,
+          "y": -22.7584
+        }
+      },
+      "users": {
+        "id": "users",
+        "name": "users",
+        "comment": "Authenticated QueryDesk users (lazy Clerk sync)",
+        "columnIds": [
+          "users__id",
+          "users__clerk_user_id",
+          "users__email",
+          "users__created_at"
+        ],
+        "ui": {
+          "x": -273.5704,
+          "y": 261.5207
+        }
+      }
+    },
+    "tableColumnEntities": {
+      "chat_messages__chat_session_id": {
+        "id": "chat_messages__chat_session_id",
+        "tableId": "chat_messages",
+        "name": "chat_session_id",
+        "comment": "FK -> chat_sessions.id",
+        "dataType": "uuid",
+        "options": 8
+      },
+      "chat_messages__citations": {
+        "id": "chat_messages__citations",
+        "tableId": "chat_messages",
+        "name": "citations",
+        "comment": "Nullable Sources footer",
+        "dataType": "jsonb",
+        "options": 0
+      },
+      "chat_messages__content": {
+        "id": "chat_messages__content",
+        "tableId": "chat_messages",
+        "name": "content",
+        "dataType": "text",
+        "options": 8
+      },
+      "chat_messages__created_at": {
+        "id": "chat_messages__created_at",
+        "tableId": "chat_messages",
+        "name": "created_at",
+        "dataType": "timestamptz",
+        "default": "now()",
+        "options": 8
+      },
+      "chat_messages__id": {
+        "id": "chat_messages__id",
+        "tableId": "chat_messages",
+        "name": "id",
+        "dataType": "uuid",
+        "default": "gen_random_uuid()",
+        "options": 10
+      },
+      "chat_messages__role": {
+        "id": "chat_messages__role",
+        "tableId": "chat_messages",
+        "name": "role",
+        "comment": "user | assistant",
+        "dataType": "text",
+        "options": 8
+      },
+      "chat_messages__tool_calls": {
+        "id": "chat_messages__tool_calls",
+        "tableId": "chat_messages",
+        "name": "tool_calls",
+        "comment": "Nullable web-search query trace",
+        "dataType": "jsonb",
+        "options": 0
+      },
+      "chat_messages__trace_id": {
+        "id": "chat_messages__trace_id",
+        "tableId": "chat_messages",
+        "name": "trace_id",
+        "comment": "Nullable LangSmith trace ID",
+        "dataType": "text",
+        "options": 0
+      },
+      "chat_messages__user_id": {
+        "id": "chat_messages__user_id",
+        "tableId": "chat_messages",
+        "name": "user_id",
+        "comment": "FK -> users.id",
+        "dataType": "uuid",
+        "options": 8
+      },
+      "chat_sessions__created_at": {
+        "id": "chat_sessions__created_at",
+        "tableId": "chat_sessions",
+        "name": "created_at",
+        "dataType": "timestamptz",
+        "default": "now()",
+        "options": 8
+      },
+      "chat_sessions__id": {
+        "id": "chat_sessions__id",
+        "tableId": "chat_sessions",
+        "name": "id",
+        "dataType": "uuid",
+        "default": "gen_random_uuid()",
+        "options": 10
+      },
+      "chat_sessions__project_id": {
+        "id": "chat_sessions__project_id",
+        "tableId": "chat_sessions",
+        "name": "project_id",
+        "comment": "FK -> projects.id",
+        "dataType": "uuid",
+        "options": 8
+      },
+      "chat_sessions__title": {
+        "id": "chat_sessions__title",
+        "tableId": "chat_sessions",
+        "name": "title",
+        "dataType": "text",
+        "options": 8
+      },
+      "chat_sessions__updated_at": {
+        "id": "chat_sessions__updated_at",
+        "tableId": "chat_sessions",
+        "name": "updated_at",
+        "dataType": "timestamptz",
+        "default": "now()",
+        "options": 8
+      },
+      "chat_sessions__user_id": {
+        "id": "chat_sessions__user_id",
+        "tableId": "chat_sessions",
+        "name": "user_id",
+        "comment": "FK -> users.id",
+        "dataType": "uuid",
+        "options": 8
+      },
+      "chunks__char_count": {
+        "id": "chunks__char_count",
+        "tableId": "chunks",
+        "name": "char_count",
+        "dataType": "integer",
+        "options": 8
+      },
+      "chunks__chunk_index": {
+        "id": "chunks__chunk_index",
+        "tableId": "chunks",
+        "name": "chunk_index",
+        "dataType": "integer",
+        "options": 8
+      },
+      "chunks__content": {
+        "id": "chunks__content",
+        "tableId": "chunks",
+        "name": "content",
+        "comment": "Searchable text or Vision LLM summary",
+        "dataType": "text",
+        "options": 8
+      },
+      "chunks__created_at": {
+        "id": "chunks__created_at",
+        "tableId": "chunks",
+        "name": "created_at",
+        "dataType": "timestamptz",
+        "default": "now()",
+        "options": 8
+      },
+      "chunks__embedding": {
+        "id": "chunks__embedding",
+        "tableId": "chunks",
+        "name": "embedding",
+        "comment": "HNSW vector_cosine_ops",
+        "dataType": "vector(1536)",
+        "options": 0
+      },
+      "chunks__fts": {
+        "id": "chunks__fts",
+        "tableId": "chunks",
+        "name": "fts",
+        "comment": "Generated from content (GIN)",
+        "dataType": "tsvector",
+        "options": 0
+      },
+      "chunks__id": {
+        "id": "chunks__id",
+        "tableId": "chunks",
+        "name": "id",
+        "dataType": "uuid",
+        "default": "gen_random_uuid()",
+        "options": 10
+      },
+      "chunks__original_content": {
+        "id": "chunks__original_content",
+        "tableId": "chunks",
+        "name": "original_content",
+        "comment": "Raw table HTML or image S3 key",
+        "dataType": "jsonb",
+        "options": 0
+      },
+      "chunks__page_number": {
+        "id": "chunks__page_number",
+        "tableId": "chunks",
+        "name": "page_number",
+        "comment": "Nullable",
+        "dataType": "integer",
+        "options": 0
+      },
+      "chunks__project_id": {
+        "id": "chunks__project_id",
+        "tableId": "chunks",
+        "name": "project_id",
+        "comment": "Denormalized FK -> projects.id",
+        "dataType": "uuid",
+        "options": 8
+      },
+      "chunks__source_id": {
+        "id": "chunks__source_id",
+        "tableId": "chunks",
+        "name": "source_id",
+        "comment": "FK -> sources.id",
+        "dataType": "uuid",
+        "options": 8
+      },
+      "chunks__type": {
+        "id": "chunks__type",
+        "tableId": "chunks",
+        "name": "type",
+        "comment": "text | table | image",
+        "dataType": "text",
+        "options": 8
+      },
+      "project_settings__agent_type": {
+        "id": "project_settings__agent_type",
+        "tableId": "project_settings",
+        "name": "agent_type",
+        "comment": "simple_rag | agentic_rag",
+        "dataType": "text",
+        "default": "'simple_rag'",
+        "options": 8
+      },
+      "project_settings__chunk_strategy": {
+        "id": "project_settings__chunk_strategy",
+        "tableId": "project_settings",
+        "name": "chunk_strategy",
+        "comment": "by_title | basic",
+        "dataType": "text",
+        "default": "'by_title'",
+        "options": 8
+      },
+      "project_settings__chunks_per_search": {
+        "id": "project_settings__chunks_per_search",
+        "tableId": "project_settings",
+        "name": "chunks_per_search",
+        "dataType": "integer",
+        "default": "10",
+        "options": 8
+      },
+      "project_settings__created_at": {
+        "id": "project_settings__created_at",
+        "tableId": "project_settings",
+        "name": "created_at",
+        "dataType": "timestamptz",
+        "default": "now()",
+        "options": 8
+      },
+      "project_settings__embedding_model": {
+        "id": "project_settings__embedding_model",
+        "tableId": "project_settings",
+        "name": "embedding_model",
+        "dataType": "text",
+        "default": "'text-embedding-3-small'",
+        "options": 8
+      },
+      "project_settings__extraction_strategy": {
+        "id": "project_settings__extraction_strategy",
+        "tableId": "project_settings",
+        "name": "extraction_strategy",
+        "comment": "fast | hi_res | ocr_only",
+        "dataType": "text",
+        "default": "'hi_res'",
+        "options": 8
+      },
+      "project_settings__final_context_size": {
+        "id": "project_settings__final_context_size",
+        "tableId": "project_settings",
+        "name": "final_context_size",
+        "dataType": "integer",
+        "default": "5",
+        "options": 8
+      },
+      "project_settings__id": {
+        "id": "project_settings__id",
+        "tableId": "project_settings",
+        "name": "id",
+        "dataType": "uuid",
+        "default": "gen_random_uuid()",
+        "options": 10
+      },
+      "project_settings__keyword_weight": {
+        "id": "project_settings__keyword_weight",
+        "tableId": "project_settings",
+        "name": "keyword_weight",
+        "dataType": "double precision",
+        "default": "0.3",
+        "options": 8
+      },
+      "project_settings__max_characters": {
+        "id": "project_settings__max_characters",
+        "tableId": "project_settings",
+        "name": "max_characters",
+        "dataType": "integer",
+        "default": "1500",
+        "options": 8
+      },
+      "project_settings__num_queries": {
+        "id": "project_settings__num_queries",
+        "tableId": "project_settings",
+        "name": "num_queries",
+        "dataType": "integer",
+        "default": "1",
+        "options": 8
+      },
+      "project_settings__overlap": {
+        "id": "project_settings__overlap",
+        "tableId": "project_settings",
+        "name": "overlap",
+        "dataType": "integer",
+        "default": "200",
+        "options": 8
+      },
+      "project_settings__preset": {
+        "id": "project_settings__preset",
+        "tableId": "project_settings",
+        "name": "preset",
+        "comment": "fast | recommended | high_accuracy | custom",
+        "dataType": "text",
+        "default": "'recommended'",
+        "options": 8
+      },
+      "project_settings__project_id": {
+        "id": "project_settings__project_id",
+        "tableId": "project_settings",
+        "name": "project_id",
+        "comment": "1:1 FK -> projects.id",
+        "dataType": "uuid",
+        "options": 12
+      },
+      "project_settings__rag_strategy": {
+        "id": "project_settings__rag_strategy",
+        "tableId": "project_settings",
+        "name": "rag_strategy",
+        "comment": "vector | keyword | hybrid",
+        "dataType": "text",
+        "default": "'hybrid'",
+        "options": 8
+      },
+      "project_settings__reranking_enabled": {
+        "id": "project_settings__reranking_enabled",
+        "tableId": "project_settings",
+        "name": "reranking_enabled",
+        "dataType": "boolean",
+        "default": "false",
+        "options": 8
+      },
+      "project_settings__reranking_model": {
+        "id": "project_settings__reranking_model",
+        "tableId": "project_settings",
+        "name": "reranking_model",
+        "dataType": "text",
+        "default": "'cohere'",
+        "options": 8
+      },
+      "project_settings__similarity_threshold": {
+        "id": "project_settings__similarity_threshold",
+        "tableId": "project_settings",
+        "name": "similarity_threshold",
+        "dataType": "double precision",
+        "default": "0.3",
+        "options": 8
+      },
+      "project_settings__updated_at": {
+        "id": "project_settings__updated_at",
+        "tableId": "project_settings",
+        "name": "updated_at",
+        "dataType": "timestamptz",
+        "default": "now()",
+        "options": 8
+      },
+      "project_settings__vector_weight": {
+        "id": "project_settings__vector_weight",
+        "tableId": "project_settings",
+        "name": "vector_weight",
+        "dataType": "double precision",
+        "default": "0.7",
+        "options": 8
+      },
+      "projects__created_at": {
+        "id": "projects__created_at",
+        "tableId": "projects",
+        "name": "created_at",
+        "dataType": "timestamptz",
+        "default": "now()",
+        "options": 8
+      },
+      "projects__description": {
+        "id": "projects__description",
+        "tableId": "projects",
+        "name": "description",
+        "comment": "Nullable",
+        "dataType": "text",
+        "options": 0
+      },
+      "projects__id": {
+        "id": "projects__id",
+        "tableId": "projects",
+        "name": "id",
+        "dataType": "uuid",
+        "default": "gen_random_uuid()",
+        "options": 10
+      },
+      "projects__name": {
+        "id": "projects__name",
+        "tableId": "projects",
+        "name": "name",
+        "dataType": "text",
+        "options": 8
+      },
+      "projects__owner_id": {
+        "id": "projects__owner_id",
+        "tableId": "projects",
+        "name": "owner_id",
+        "comment": "FK -> users.id",
+        "dataType": "uuid",
+        "options": 8
+      },
+      "projects__updated_at": {
+        "id": "projects__updated_at",
+        "tableId": "projects",
+        "name": "updated_at",
+        "dataType": "timestamptz",
+        "default": "now()",
+        "options": 8
+      },
+      "sources__created_at": {
+        "id": "sources__created_at",
+        "tableId": "sources",
+        "name": "created_at",
+        "dataType": "timestamptz",
+        "default": "now()",
+        "options": 8
+      },
+      "sources__error_message": {
+        "id": "sources__error_message",
+        "tableId": "sources",
+        "name": "error_message",
+        "comment": "Nullable",
+        "dataType": "text",
+        "options": 0
+      },
+      "sources__file_size": {
+        "id": "sources__file_size",
+        "tableId": "sources",
+        "name": "file_size",
+        "dataType": "bigint",
+        "options": 0
+      },
+      "sources__file_type": {
+        "id": "sources__file_type",
+        "tableId": "sources",
+        "name": "file_type",
+        "dataType": "text",
+        "options": 0
+      },
+      "sources__id": {
+        "id": "sources__id",
+        "tableId": "sources",
+        "name": "id",
+        "dataType": "uuid",
+        "default": "gen_random_uuid()",
+        "options": 10
+      },
+      "sources__name": {
+        "id": "sources__name",
+        "tableId": "sources",
+        "name": "name",
+        "dataType": "text",
+        "options": 8
+      },
+      "sources__processing_details": {
+        "id": "sources__processing_details",
+        "tableId": "sources",
+        "name": "processing_details",
+        "comment": "6-stage pipeline metrics",
+        "dataType": "jsonb",
+        "default": "'{}'::jsonb",
+        "options": 0
+      },
+      "sources__processing_status": {
+        "id": "sources__processing_status",
+        "tableId": "sources",
+        "name": "processing_status",
+        "comment": "queued | processing | completed | failed",
+        "dataType": "text",
+        "default": "'queued'",
+        "options": 8
+      },
+      "sources__project_id": {
+        "id": "sources__project_id",
+        "tableId": "sources",
+        "name": "project_id",
+        "comment": "FK -> projects.id",
+        "dataType": "uuid",
+        "options": 8
+      },
+      "sources__s3_key": {
+        "id": "sources__s3_key",
+        "tableId": "sources",
+        "name": "s3_key",
+        "dataType": "text",
+        "options": 0
+      },
+      "sources__source_type": {
+        "id": "sources__source_type",
+        "tableId": "sources",
+        "name": "source_type",
+        "comment": "file | url",
+        "dataType": "text",
+        "options": 8
+      },
+      "sources__source_url": {
+        "id": "sources__source_url",
+        "tableId": "sources",
+        "name": "source_url",
+        "comment": "Nullable",
+        "dataType": "text",
+        "options": 0
+      },
+      "sources__task_id": {
+        "id": "sources__task_id",
+        "tableId": "sources",
+        "name": "task_id",
+        "comment": "Celery task ID",
+        "dataType": "text",
+        "options": 0
+      },
+      "sources__updated_at": {
+        "id": "sources__updated_at",
+        "tableId": "sources",
+        "name": "updated_at",
+        "dataType": "timestamptz",
+        "default": "now()",
+        "options": 8
+      },
+      "sources__user_id": {
+        "id": "sources__user_id",
+        "tableId": "sources",
+        "name": "user_id",
+        "comment": "FK -> users.id",
+        "dataType": "uuid",
+        "options": 8
+      },
+      "users__clerk_user_id": {
+        "id": "users__clerk_user_id",
+        "tableId": "users",
+        "name": "clerk_user_id",
+        "comment": "Unique Clerk user ID",
+        "dataType": "text",
+        "options": 12
+      },
+      "users__created_at": {
+        "id": "users__created_at",
+        "tableId": "users",
+        "name": "created_at",
+        "dataType": "timestamptz",
+        "default": "now()",
+        "options": 8
+      },
+      "users__email": {
+        "id": "users__email",
+        "tableId": "users",
+        "name": "email",
+        "dataType": "text",
+        "options": 0
+      },
+      "users__id": {
+        "id": "users__id",
+        "tableId": "users",
+        "name": "id",
+        "dataType": "uuid",
+        "default": "gen_random_uuid()",
+        "options": 10
+      }
+    },
+    "relationshipEntities": {
+      "rel_chat_sessions_messages": {
+        "id": "rel_chat_sessions_messages",
+        "relationshipType": 4,
+        "onDelete": 4,
+        "onUpdate": 2,
+        "start": {
+          "tableId": "chat_sessions",
+          "columnIds": [
+            "chat_sessions__id"
+          ]
+        },
+        "end": {
+          "tableId": "chat_messages",
+          "columnIds": [
+            "chat_messages__chat_session_id"
+          ]
+        }
+      },
+      "rel_projects_chat_sessions": {
+        "id": "rel_projects_chat_sessions",
+        "relationshipType": 4,
+        "onDelete": 4,
+        "onUpdate": 2,
+        "start": {
+          "tableId": "projects",
+          "columnIds": [
+            "projects__id"
+          ]
+        },
+        "end": {
+          "tableId": "chat_sessions",
+          "columnIds": [
+            "chat_sessions__project_id"
+          ]
+        }
+      },
+      "rel_projects_chunks": {
+        "id": "rel_projects_chunks",
+        "relationshipType": 4,
+        "onDelete": 4,
+        "onUpdate": 2,
+        "start": {
+          "tableId": "projects",
+          "columnIds": [
+            "projects__id"
+          ]
+        },
+        "end": {
+          "tableId": "chunks",
+          "columnIds": [
+            "chunks__project_id"
+          ]
+        }
+      },
+      "rel_projects_settings": {
+        "id": "rel_projects_settings",
+        "relationshipType": 8,
+        "onDelete": 4,
+        "onUpdate": 2,
+        "start": {
+          "tableId": "projects",
+          "columnIds": [
+            "projects__id"
+          ]
+        },
+        "end": {
+          "tableId": "project_settings",
+          "columnIds": [
+            "project_settings__project_id"
+          ]
+        }
+      },
+      "rel_projects_sources": {
+        "id": "rel_projects_sources",
+        "relationshipType": 4,
+        "onDelete": 4,
+        "onUpdate": 2,
+        "start": {
+          "tableId": "projects",
+          "columnIds": [
+            "projects__id"
+          ]
+        },
+        "end": {
+          "tableId": "sources",
+          "columnIds": [
+            "sources__project_id"
+          ]
+        }
+      },
+      "rel_sources_chunks": {
+        "id": "rel_sources_chunks",
+        "relationshipType": 4,
+        "onDelete": 4,
+        "onUpdate": 2,
+        "start": {
+          "tableId": "sources",
+          "columnIds": [
+            "sources__id"
+          ]
+        },
+        "end": {
+          "tableId": "chunks",
+          "columnIds": [
+            "chunks__source_id"
+          ]
+        }
+      },
+      "rel_users_chat_messages": {
+        "id": "rel_users_chat_messages",
+        "relationshipType": 4,
+        "onDelete": 4,
+        "onUpdate": 2,
+        "start": {
+          "tableId": "users",
+          "columnIds": [
+            "users__id"
+          ]
+        },
+        "end": {
+          "tableId": "chat_messages",
+          "columnIds": [
+            "chat_messages__user_id"
+          ]
+        }
+      },
+      "rel_users_chat_sessions": {
+        "id": "rel_users_chat_sessions",
+        "relationshipType": 4,
+        "onDelete": 4,
+        "onUpdate": 2,
+        "start": {
+          "tableId": "users",
+          "columnIds": [
+            "users__id"
+          ]
+        },
+        "end": {
+          "tableId": "chat_sessions",
+          "columnIds": [
+            "chat_sessions__user_id"
+          ]
+        }
+      },
+      "rel_users_projects": {
+        "id": "rel_users_projects",
+        "relationshipType": 4,
+        "onDelete": 4,
+        "onUpdate": 2,
+        "start": {
+          "tableId": "users",
+          "columnIds": [
+            "users__id"
+          ]
+        },
+        "end": {
+          "tableId": "projects",
+          "columnIds": [
+            "projects__owner_id"
+          ]
+        }
+      },
+      "rel_users_sources": {
+        "id": "rel_users_sources",
+        "relationshipType": 4,
+        "onDelete": 4,
+        "onUpdate": 2,
+        "start": {
+          "tableId": "users",
+          "columnIds": [
+            "users__id"
+          ]
+        },
+        "end": {
+          "tableId": "sources",
+          "columnIds": [
+            "sources__user_id"
+          ]
+        }
+      }
+    },
+    "indexEntities": {
+      "idx_chunks_embedding_hnsw": {
+        "id": "idx_chunks_embedding_hnsw",
+        "name": "idx_chunks_embedding_hnsw",
+        "tableId": "chunks",
+        "indexColumnIds": [
+          "idx_chunks_embedding_hnsw__embedding"
+        ],
+        "unique": false
+      },
+      "idx_chunks_fts_gin": {
+        "id": "idx_chunks_fts_gin",
+        "name": "idx_chunks_fts_gin",
+        "tableId": "chunks",
+        "indexColumnIds": [
+          "idx_chunks_fts_gin__fts"
+        ],
+        "unique": false
+      },
+      "idx_chunks_project_id": {
+        "id": "idx_chunks_project_id",
+        "name": "idx_chunks_project_id",
+        "tableId": "chunks",
+        "indexColumnIds": [
+          "idx_chunks_project_id__project_id"
+        ],
+        "unique": false
+      },
+      "idx_chunks_source_chunk_idx": {
+        "id": "idx_chunks_source_chunk_idx",
+        "name": "idx_chunks_source_id_chunk_index",
+        "tableId": "chunks",
+        "indexColumnIds": [
+          "idx_chunks_source_chunk_idx__source_id",
+          "idx_chunks_source_chunk_idx__chunk_index"
+        ],
+        "unique": false
+      }
+    },
+    "indexColumnEntities": {
+      "idx_chunks_embedding_hnsw__embedding": {
+        "id": "idx_chunks_embedding_hnsw__embedding",
+        "indexId": "idx_chunks_embedding_hnsw",
+        "columnId": "chunks__embedding",
+        "orderType": 1
+      },
+      "idx_chunks_fts_gin__fts": {
+        "id": "idx_chunks_fts_gin__fts",
+        "indexId": "idx_chunks_fts_gin",
+        "columnId": "chunks__fts",
+        "orderType": 1
+      },
+      "idx_chunks_project_id__project_id": {
+        "id": "idx_chunks_project_id__project_id",
+        "indexId": "idx_chunks_project_id",
+        "columnId": "chunks__project_id",
+        "orderType": 1
+      },
+      "idx_chunks_source_chunk_idx__chunk_index": {
+        "id": "idx_chunks_source_chunk_idx__chunk_index",
+        "indexId": "idx_chunks_source_chunk_idx",
+        "columnId": "chunks__chunk_index",
+        "orderType": 1
+      },
+      "idx_chunks_source_chunk_idx__source_id": {
+        "id": "idx_chunks_source_chunk_idx__source_id",
+        "indexId": "idx_chunks_source_chunk_idx",
+        "columnId": "chunks__source_id",
+        "orderType": 1
+      }
+    }
+  }
+}
