@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
-import { isClerkConfigured } from "@/shared/components/ClerkConfigNotice";
+import { env } from "@/shared/config/env";
+import { FullScreenState } from "@/shared/components/FullScreenState";
 import { SignInModal } from "@/shared/components/SignInModal";
 import { DeleteProjectModal } from "./DeleteProjectModal";
 import {
@@ -279,11 +280,7 @@ function AuthenticatedBookshelf() {
   );
 
   if (!isLoaded) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-[var(--qd-paper)] text-sm text-[var(--qd-ink-muted)]">
-        Opening archive...
-      </div>
-    );
+    return <FullScreenState description="Opening archive..." />;
   }
 
   if (!isSignedIn) {
@@ -397,7 +394,7 @@ function AuthenticatedBookshelf() {
  * Interactive endless 3D Projects Bookshelf for demo visitors and signed-in Users.
  */
 export function BookshelfShell() {
-  if (!isClerkConfigured) {
+  if (!env.isClerkConfigured) {
     return <DemoBookshelfView />;
   }
   return <AuthenticatedBookshelf />;

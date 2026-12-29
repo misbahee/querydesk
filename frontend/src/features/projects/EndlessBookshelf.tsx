@@ -3,6 +3,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import {
+  clampShelfTarget,
+  computeCardPose,
+  measureShelf,
+  mod,
+  shortestWrapTarget,
+  smoothstep,
+} from "./carouselMath";
+import {
   ARTWORK_IDS,
   type ArtworkId,
   getArtworkCropStyle,
@@ -33,20 +41,6 @@ const TABS: { key: ShelfFilter; label: string }[] = [
   { key: "agentic", label: "AGENTIC" },
   { key: "simple", label: "SIMPLE" },
 ];
-
-function smoothstep(x: number) {
-  return x * x * (3 - 2 * x);
-}
-
-function easeOffset(r: number) {
-  if (r <= -1) return -0.5;
-  if (r >= 1) return 0.5;
-  return (r + Math.sin(Math.PI * r) / Math.PI) * 0.5;
-}
-
-function mod(n: number, m: number) {
-  return ((n % m) + m) % m;
-}
 
 /**
  * Interactive endless 3D horizontal carousel of vertical book volumes.
@@ -103,16 +97,12 @@ export function EndlessBookshelf({
     if (!focusId || count === 0) return;
     const idx = safeItems.findIndex((item) => item.id === focusId);
     if (idx === -1) return;
-    if (isEndless) {
-      const curr = Math.round(targetRef.current);
-      const curMod = mod(curr, count);
-      let diff = idx - curMod;
-      if (diff > count / 2) diff -= count;
-      if (diff < -count / 2) diff += count;
-      targetRef.current = curr + diff;
-    } else {
-      targetRef.current = idx;
-    }
+    targetRef.current = shortestWrapTarget(
+      targetRef.current,
+      idx,
+      count,
+      isEndless,
+    );
     setActiveIdx(idx);
     activeRef.current = idx;
   }, [focusId, safeItems, count, isEndless]);
@@ -143,23 +133,13 @@ export function EndlessBookshelf({
     };
     reduceMQ.addEventListener("change", onReduceChange);
 
-    let W = window.innerWidth;
-    let VH = window.innerHeight;
-    let H = Math.min(VH * 0.46, W * 0.31);
-    let ws = H * 0.19;
-    let d = H * 0.56;
-    let gap = H * 0.03;
-    let shelfCy = VH / 2;
+    let metrics = measureShelf(window.innerWidth, window.innerHeight);
+    let shelfCy = metrics.viewportHeight / 2;
 
     const measure = () => {
-      W = window.innerWidth;
-      VH = window.innerHeight;
-      H = W <= 767 ? Math.min(W * 0.6, VH * 0.4) : Math.min(VH * 0.46, W * 0.31);
-      ws = H * 0.19;
-      d = H * 0.56;
-      gap = H * 0.03;
-      stage.style.setProperty("--ws", `${ws}px`);
-      stage.style.setProperty("--d", `${d}px`);
+      metrics = measureShelf(window.innerWidth, window.innerHeight);
+      stage.style.setProperty("--ws", `${metrics.spineWidth}px`);
+      stage.style.setProperty("--d", `${metrics.coverWidth}px`);
       const sr = shelf.getBoundingClientRect();
       shelfCy = sr.top + sr.height / 2;
     };
@@ -167,8 +147,8 @@ export function EndlessBookshelf({
     measure();
     window.addEventListener("resize", measure);
 
-    let mx = W / 2;
-    let my = VH / 2;
+    let mx = metrics.width / 2;
+    let my = metrics.viewportHeight / 2;
     let pointerSeen = false;
     let hoverV = -1;
     let tiltX = 0;
@@ -185,7 +165,7 @@ export function EndlessBookshelf({
     const rs = new Float32Array(totalVirtual);
 
     const clampTarget = (value: number) =>
-      isEndless ? value : Math.max(0, Math.min(count - 1, value));
+      clampShelfTarget(value, count, isEndless);
 
     const onPointerDown = (e: PointerEvent) => {
       if (e.pointerType === "mouse" && e.button !== 0) return;
@@ -214,7 +194,9 @@ export function EndlessBookshelf({
           }
         }
         if (dragging) {
-          targetRef.current = clampTarget(dragT0 - dx / (ws + gap));
+          targetRef.current = clampTarget(
+            dragT0 - dx / (metrics.spineWidth + metrics.gap),
+          );
         }
       }
     };
@@ -237,7 +219,7 @@ export function EndlessBookshelf({
       e.preventDefault();
       const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
       targetRef.current = clampTarget(
-        targetRef.current + (delta / (ws + gap)) * 0.5,
+        targetRef.current + (delta / (metrics.spineWidth + metrics.gap)) * 0.5,
       );
       if (wheelTimer) clearTimeout(wheelTimer);
       wheelTimer = setTimeout(() => {
@@ -342,6 +324,7 @@ export function EndlessBookshelf({
         setActiveIdx(curIdx);
       }
 
+      const { width: W, cardHeight: H, coverWidth: d } = metrics;
       const settled = Math.abs(T - s) < 0.3;
       const onCover =
         pointerSeen &&
@@ -375,28 +358,29 @@ export function EndlessBookshelf({
         if (isEndless && r > totalVirtual / 2) r -= totalVirtual;
         rs[v] = r;
 
-        const x = r * (ws + gap) + (d - ws + 1.6 * gap) * easeOffset(r);
-        if (Math.abs(x) > cullLimit) {
+        const absR = Math.abs(r);
+        const liftTarget = hoverV === v && absR > 0.5 ? 1 : 0;
+        lifts[v] += (liftTarget - lifts[v]) * kLift;
+
+        const pose = computeCardPose({
+          relativeOffset: r,
+          metrics,
+          cullLimit,
+          tiltX,
+          tiltY,
+          lift: lifts[v],
+        });
+
+        if (!pose.visible) {
           if (el.style.visibility !== "hidden") el.style.visibility = "hidden";
           continue;
         }
         if (el.style.visibility !== "visible") el.style.visibility = "visible";
 
-        const absR = Math.abs(r);
-        const o = smoothstep(Math.max(0, 1 - absR));
-        const liftTarget = hoverV === v && absR > 0.5 ? 1 : 0;
-        lifts[v] += (liftTarget - lifts[v]) * kLift;
-
-        const ry = -90 * o + tiltY * o;
-        const rx = tiltX * o;
-        const rz = -4.5 * o;
-        const tz = o * 0.2 * H;
-        const ty = -o * 0.025 * H - lifts[v] * 0.045 * H;
-
-        el.style.transform = `translate3d(${x.toFixed(2)}px,${ty.toFixed(2)}px,${tz.toFixed(2)}px) rotateZ(${rz.toFixed(3)}deg) rotateX(${rx.toFixed(3)}deg) rotateY(${ry.toFixed(3)}deg)`;
-        el.style.zIndex = String(Math.round(100 - absR * 4));
-        sp.style.setProperty("--shade", (o * 0.55).toFixed(3));
-        cv.style.setProperty("--shade", ((1 - o) * 0.5).toFixed(3));
+        el.style.transform = `translate3d(${pose.x.toFixed(2)}px,${pose.ty.toFixed(2)}px,${pose.tz.toFixed(2)}px) rotateZ(${pose.rz.toFixed(3)}deg) rotateX(${pose.rx.toFixed(3)}deg) rotateY(${pose.ry.toFixed(3)}deg)`;
+        el.style.zIndex = String(pose.zIndex);
+        sp.style.setProperty("--shade", pose.spineShade.toFixed(3));
+        cv.style.setProperty("--shade", pose.coverShade.toFixed(3));
       }
 
       const playScale = smoothstep(Math.max(0, 1 - Math.abs(T - s) * 3));
@@ -446,16 +430,12 @@ export function EndlessBookshelf({
       if (found === -1) return;
       targetIdx = found;
     }
-    if (isEndless) {
-      const curr = Math.round(targetRef.current);
-      const curMod = mod(curr, count);
-      let diff = targetIdx - curMod;
-      if (diff > count / 2) diff -= count;
-      if (diff < -count / 2) diff += count;
-      targetRef.current = curr + diff;
-    } else {
-      targetRef.current = targetIdx;
-    }
+    targetRef.current = shortestWrapTarget(
+      targetRef.current,
+      targetIdx,
+      count,
+      isEndless,
+    );
   };
 
   if (count === 0 || !currentItem) {
