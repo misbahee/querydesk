@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.projects.models import Project, ProjectSettings
+from app.projects.presets import PresetDefaults
 
 
 class ProjectRepository:
@@ -54,19 +55,20 @@ class ProjectRepository:
         result = await self._db.execute(stmt)
         return (result.rowcount or 0) > 0
 
-    async def create_with_default_settings(
+    async def create_with_settings(
         self,
         *,
         owner_id: uuid.UUID,
         name: str,
         description: str | None,
+        preset: PresetDefaults,
     ) -> Project:
-        """Create a Project and its 1:1 ProjectSettings with Recommended defaults."""
+        """Create a Project and its 1:1 ProjectSettings with explicit preset values."""
         project = Project(owner_id=owner_id, name=name, description=description)
         self._db.add(project)
         await self._db.flush()
 
-        settings = ProjectSettings(project_id=project.id)
+        settings = ProjectSettings(project_id=project.id, **preset.model_dump())
         self._db.add(settings)
         await self._db.flush()
         await self._db.refresh(project, attribute_names=["settings"])
