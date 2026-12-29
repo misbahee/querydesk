@@ -1,7 +1,12 @@
 "use client";
 
 import { SignIn } from "@clerk/nextjs";
-import { useEffect, useId, useRef } from "react";
+import Link from "next/link";
+import { useId } from "react";
+
+import { useDialogModal } from "@/shared/hooks/useDialogModal";
+import { ClerkConfigNotice, isClerkConfigured } from "./ClerkConfigNotice";
+import { clerkArchiveAppearance } from "./clerkAppearance";
 
 interface SignInModalProps {
   open: boolean;
@@ -13,70 +18,23 @@ interface SignInModalProps {
  * Native modal dialog prompting visitors to sign in with Clerk.
  */
 export function SignInModal({ open, volumeTitle, onClose }: SignInModalProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  const hasClerkKey = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-
-    if (open && !dialog.open) {
-      dialog.showModal();
-    } else if (!open && dialog.open) {
-      dialog.close();
-    }
-  }, [open]);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-
-    const handleClose = () => {
-      dialog.returnValue = "";
-      onClose();
-    };
-
-    const isOutside = (e: PointerEvent) => {
-      const rect = dialog.getBoundingClientRect();
-      return (
-        e.clientX < rect.left ||
-        e.clientX > rect.right ||
-        e.clientY < rect.top ||
-        e.clientY > rect.bottom
-      );
-    };
-
-    let pressedOutside = false;
-    const handlePointerDown = (e: PointerEvent) => {
-      pressedOutside = isOutside(e);
-    };
-    const handlePointerUp = (e: PointerEvent) => {
-      if (pressedOutside && isOutside(e)) {
-        dialog.close();
-      }
-      pressedOutside = false;
-    };
-
-    dialog.addEventListener("close", handleClose);
-    dialog.addEventListener("pointerdown", handlePointerDown);
-    dialog.addEventListener("pointerup", handlePointerUp);
-    return () => {
-      dialog.removeEventListener("close", handleClose);
-      dialog.removeEventListener("pointerdown", handlePointerDown);
-      dialog.removeEventListener("pointerup", handlePointerUp);
-    };
-  }, [onClose]);
+  const dialogRef = useDialogModal({
+    open,
+    onClose,
+    dismissOnBackdrop: true,
+  });
 
   return (
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
-      className="m-auto w-full max-w-md rounded-2xl border border-[#EDE6DC]/15 bg-[#1B1715] p-6 text-[#EDE6DC] shadow-2xl"
+      className="m-auto w-full max-w-md rounded-[18px] border border-[var(--qd-ink)]/15 bg-[var(--qd-sheet)] p-6 text-[var(--qd-ink)] shadow-2xl"
     >
       <div className="mb-5 flex items-start justify-between gap-4">
         <div>
-          <p className="text-[11px] font-medium tracking-[0.18em] text-[#D2372A] uppercase">
+          <p className="text-[11px] font-medium tracking-[0.18em] text-[var(--qd-accent)] uppercase">
             Demo Archive · Authentication Required
           </p>
           <h1 id={titleId} className="font-editorial mt-1 text-2xl font-normal">
@@ -87,28 +45,50 @@ export function SignInModal({ open, volumeTitle, onClose }: SignInModalProps) {
           type="button"
           onClick={() => dialogRef.current?.close()}
           aria-label="Close sign-in modal"
-          className="rounded-full border border-[#EDE6DC]/20 px-3 py-1 text-xs text-[#EDE6DC]/80 transition hover:border-[#EDE6DC]/50 hover:text-[#EDE6DC]"
+          className="rounded-full border border-[var(--qd-ink)]/20 px-3 py-1 text-xs text-[var(--qd-ink)]/80 transition hover:border-[var(--qd-ink)]/50 hover:text-[var(--qd-ink)]"
         >
           Close
         </button>
       </div>
 
-      {hasClerkKey ? (
-        <div className="flex justify-center">
-          <SignIn routing="hash" />
+      {isClerkConfigured ? (
+        <div className="flex flex-col items-center gap-4">
+          <SignIn
+            routing="hash"
+            signUpUrl="/sign-up"
+            fallbackRedirectUrl="/"
+            appearance={clerkArchiveAppearance}
+          />
+          <p className="text-xs text-[var(--qd-ink-muted)]">
+            New to QueryDesk?{" "}
+            <Link
+              href="/sign-up"
+              onClick={() => dialogRef.current?.close()}
+              className="font-medium text-[var(--qd-ink)] underline decoration-[var(--qd-accent)] underline-offset-4 transition hover:text-[var(--qd-accent)]"
+            >
+              Create an account
+            </Link>
+          </p>
         </div>
       ) : (
-        <div className="space-y-4 rounded-xl border border-[#EDE6DC]/10 bg-[#141110] p-4 text-sm text-[#EDE6DC]/80">
-          <p>
-            Sign in with Clerk to create private Projects, upload Sources, and
-            query your archive with streaming citations.
-          </p>
-          <p className="text-xs text-[#EDE6DC]/55">
-            Set <code className="text-[#EDE6DC]">NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY</code>{" "}
-            in <code className="text-[#EDE6DC]">frontend/.env.local</code> to enable
-            the live Clerk widget.
-          </p>
-        </div>
+        <ClerkConfigNotice message="Sign in with Clerk to create private Projects, upload Sources, and query your archive with streaming citations.">
+          <div className="flex items-center justify-end gap-3 pt-1">
+            <Link
+              href="/sign-up"
+              onClick={() => dialogRef.current?.close()}
+              className="rounded-full border border-[var(--qd-ink)]/25 px-4 py-1.5 text-xs text-[var(--qd-ink)] transition hover:border-[var(--qd-ink)]/55"
+            >
+              Sign Up Page
+            </Link>
+            <Link
+              href="/sign-in"
+              onClick={() => dialogRef.current?.close()}
+              className="rounded-full bg-[var(--qd-accent)] px-4 py-1.5 text-xs font-medium text-[var(--qd-ink)] transition hover:brightness-90"
+            >
+              Sign In Page
+            </Link>
+          </div>
+        </ClerkConfigNotice>
       )}
     </dialog>
   );

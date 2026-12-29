@@ -9,3 +9,7 @@ class DomainError(Exception):
 
 class AuthenticationError(DomainError):
     """Raised when authentication credentials are missing, invalid, or expired."""
+
+
+class NotFoundError(DomainError):
+    """Raised when a requested resource does not exist or is not owned by the User."""

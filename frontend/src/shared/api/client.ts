@@ -3,6 +3,7 @@ const API_BASE_URL =
 
 export interface ApiRequestOptions extends RequestInit {
   token?: string | null;
+  requireAuth?: boolean;
 }
 
 /**
@@ -12,7 +13,11 @@ export async function apiRequest<T>(
   path: string,
   options: ApiRequestOptions = {},
 ): Promise<T> {
-  const { token, headers, ...rest } = options;
+  const { token, requireAuth = false, headers, ...rest } = options;
+  if (requireAuth && !token) {
+    throw new Error("Authentication required. Please sign in again.");
+  }
+
   const mergedHeaders = new Headers(headers);
   if (!mergedHeaders.has("Content-Type") && rest.body) {
     mergedHeaders.set("Content-Type", "application/json");
@@ -31,6 +36,10 @@ export async function apiRequest<T>(
       detail?: string;
     } | null;
     throw new Error(errorBody?.detail ?? `Request failed (${response.status})`);
+  }
+
+  if (response.status === 204) {
+    return undefined as T;
   }
 
   return (await response.json()) as T;
