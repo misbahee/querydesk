@@ -3,6 +3,8 @@ import { ClerkProvider } from "@clerk/nextjs";
 import { Inter_Tight, Newsreader } from "next/font/google";
 import type { ReactNode } from "react";
 
+import { env } from "@/shared/config/env";
+import { QueryProvider } from "@/shared/providers/QueryProvider";
 import "./globals.css";
 
 const newsreader = Newsreader({
@@ -24,7 +26,7 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
-  const publishableKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
+  const publishableKey = env.clerkPublishableKey;
 
   const content = (
     <html
@@ -32,7 +34,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       className={`${newsreader.variable} ${interTight.variable}`}
     >
       <body className="min-h-screen bg-[var(--qd-paper)] text-[var(--qd-ink)] antialiased selection:bg-[var(--qd-accent)] selection:text-[var(--qd-ink)]">
-        {children}
+        <QueryProvider>{children}</QueryProvider>
       </body>
     </html>
   );
