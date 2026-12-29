@@ -1,4 +1,4 @@
-import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+import { clerkMiddleware } from "@clerk/nextjs/server";
 import {
   NextResponse,
   type NextFetchEvent,
@@ -8,29 +8,17 @@ import {
 
 import { env } from "@/shared/config/env";
 
-const isProtectedRoute = createRouteMatcher(["/projects(.*)"]);
-
 let cachedClerkHandler: NextMiddleware | null = null;
 
 function getClerkHandler() {
   if (!cachedClerkHandler) {
-    cachedClerkHandler = clerkMiddleware(
-      async (auth, req) => {
-        if (isProtectedRoute(req)) {
-          await auth.protect();
-        }
-      },
-      { signInUrl: "/sign-in" },
-    );
+    cachedClerkHandler = clerkMiddleware();
   }
   return cachedClerkHandler;
 }
 
 export default function middleware(req: NextRequest, event: NextFetchEvent) {
   if (!env.isClerkConfigured) {
-    if (isProtectedRoute(req)) {
-      return NextResponse.redirect(new URL("/sign-in", req.url));
-    }
     return NextResponse.next();
   }
   return getClerkHandler()(req, event);
