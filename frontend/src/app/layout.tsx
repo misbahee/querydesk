@@ -31,7 +31,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       lang="en"
       className={`${newsreader.variable} ${interTight.variable}`}
     >
-      <body className="min-h-screen bg-[#141110] text-[#EDE6DC] antialiased selection:bg-[#D2372A] selection:text-[#EDE6DC]">
+      <body className="min-h-screen bg-[var(--qd-paper)] text-[var(--qd-ink)] antialiased selection:bg-[var(--qd-accent)] selection:text-[var(--qd-ink)]">
         {children}
       </body>
     </html>

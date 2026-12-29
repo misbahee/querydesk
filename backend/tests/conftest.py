@@ -10,6 +10,7 @@ from app.core.base import Base
 from app.core.config import settings
 from app.core.database import get_session_factory
 from app.main import app
+from app.projects import models as _projects_models  # noqa: F401
 from app.users import models as _users_models  # noqa: F401
 
 

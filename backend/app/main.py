@@ -6,7 +6,7 @@ from fastapi.responses import JSONResponse
 
 from app.api.v1.router import v1_router
 from app.core.config import settings
-from app.core.exceptions import AuthenticationError, DomainError
+from app.core.exceptions import AuthenticationError, DomainError, NotFoundError
 from app.core.logging import configure_logging, get_logger
 from app.core.middleware import LoggingMiddleware
 
@@ -15,6 +15,7 @@ logger = get_logger(__name__)
 
 EXCEPTION_STATUS_MAP: dict[type[DomainError], int] = {
     AuthenticationError: status.HTTP_401_UNAUTHORIZED,
+    NotFoundError: status.HTTP_404_NOT_FOUND,
 }
 
 

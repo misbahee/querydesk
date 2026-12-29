@@ -1,125 +1,235 @@
 "use client";
 
-import { useState } from "react";
+import { UserButton } from "@clerk/nextjs";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
+import type { ReactNode } from "react";
 
+import { isClerkConfigured } from "@/shared/components/ClerkConfigNotice";
 import { SignInModal } from "@/shared/components/SignInModal";
-import { DEMO_VOLUMES, type DemoVolume } from "./demoVolumes";
+import { DeleteProjectModal } from "./DeleteProjectModal";
+import {
+  ARTWORK_CROP,
+  ARTWORK_IDS,
+  ARTWORK_SHEETS,
+  DEMO_VOLUMES,
+  type DemoVolume,
+} from "./demoVolumes";
+import { type BookshelfItem, EndlessBookshelf } from "./EndlessBookshelf";
+import { NewProjectModal } from "./NewProjectModal";
+import type { Project } from "./types";
+import { useProjects } from "./useProjects";
 
-/**
- * Nocturnal Editorial Archive 3D bookshelf shell for logged-out demo volumes.
- */
-export function BookshelfShell() {
+function BrandLockup() {
+  return (
+    <>
+      <span className="font-editorial text-[17px] leading-none font-bold tracking-[0.06em] sm:text-[22px]">
+        QueryDesk
+      </span>
+      <span className="text-[7.5px] leading-none font-semibold tracking-[0.34em] uppercase sm:text-[9px]">
+        RAG ARCHIVE
+      </span>
+    </>
+  );
+}
+
+function ArchiveChrome({
+  left,
+  right,
+  footerLeft,
+}: {
+  left: ReactNode;
+  right: ReactNode;
+  footerLeft: string;
+}) {
+  return (
+    <>
+      <header className="pointer-events-none fixed inset-x-0 top-0 z-30 grid h-16 grid-cols-[1fr_auto_1fr] items-center px-4 sm:h-[84px] sm:px-8">
+        <div className="pointer-events-auto flex items-center gap-2 justify-self-start">
+          {left}
+        </div>
+        <Link
+          href="/"
+          className="pointer-events-auto flex flex-col items-center gap-1 justify-self-center text-[var(--qd-accent)]"
+          aria-label="QueryDesk"
+        >
+          <BrandLockup />
+        </Link>
+        <div className="pointer-events-auto flex items-center gap-2 justify-self-end">
+          {right}
+        </div>
+      </header>
+
+      <footer className="pointer-events-none fixed inset-x-4 bottom-[18px] z-30 flex items-center justify-between sm:inset-x-8 sm:bottom-[26px]">
+        <span className="qd-lbl text-[var(--qd-ink)]/85">{footerLeft}</span>
+        <span className="qd-lbl pointer-events-auto text-[var(--qd-ink)]">
+          <a
+            href="https://github.com/misbahee/querydesk"
+            target="_blank"
+            rel="noreferrer"
+            className="hover:text-[var(--qd-accent)]"
+          >
+            GITHUB
+          </a>
+        </span>
+      </footer>
+    </>
+  );
+}
+
+function DemoVolumeDetail({
+  volume,
+  onClose,
+  onSignIn,
+}: {
+  volume: DemoVolume;
+  onClose: () => void;
+  onSignIn: () => void;
+}) {
+  const [sheetKey, x, y, cw, ch] = ARTWORK_CROP[`cover-${volume.id}`];
+  const sheet = ARTWORK_SHEETS[sheetKey];
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={volume.title}
+      className="fixed inset-0 z-50 overflow-y-auto bg-[var(--qd-sheet)] text-[var(--qd-ink)]"
+    >
+      <button
+        type="button"
+        onClick={onClose}
+        className="qd-lbl qd-pill-btn absolute top-5 left-4 z-10 cursor-pointer text-[var(--qd-ink)] sm:top-[31px] sm:left-8"
+      >
+        CLOSE
+      </button>
+      <div className="pointer-events-none absolute inset-x-0 top-0 flex h-16 flex-col items-center justify-center gap-1 text-[var(--qd-accent)] sm:h-[84px]">
+        <BrandLockup />
+      </div>
+
+      <div className="grid min-h-full w-full grid-cols-1 items-center gap-6 px-6 pt-24 pb-12 lg:grid-cols-2 lg:gap-[4vw] lg:px-[7vw] lg:pt-28">
+        <div className="flex max-w-[520px] flex-col items-start gap-4">
+          <span className="qd-lbl font-medium text-[var(--qd-accent)]">
+            {volume.subtitle} / {volume.preset}
+          </span>
+          <h2 className="font-editorial text-4xl leading-none font-normal tracking-[-0.025em] sm:text-6xl">
+            {volume.title}
+          </h2>
+          <span className="qd-lbl text-[var(--qd-ink-muted)]">{volume.meta}</span>
+          <p className="font-editorial max-w-[42ch] text-base leading-relaxed text-[var(--qd-ink)] sm:text-[17px]">
+            {volume.description}
+          </p>
+          <p className="font-editorial text-sm text-[var(--qd-ink-muted)] italic">
+            Demo volume · Sign in to open or create your own Project.
+          </p>
+          <button
+            type="button"
+            onClick={onSignIn}
+            className="qd-lbl mt-2 inline-flex h-11 cursor-pointer items-center justify-center rounded-full border border-[var(--qd-accent)] px-6 text-[var(--qd-accent)] transition hover:bg-[var(--qd-accent)] hover:text-white"
+          >
+            SIGN IN TO OPEN PROJECT
+          </button>
+        </div>
+
+        <div className="order-first flex h-[46svh] items-center justify-center lg:order-none lg:h-[78vh]">
+          <svg
+            className="h-full max-w-full rounded-[3px] shadow-2xl"
+            viewBox="0 0 474 846"
+            aria-hidden="true"
+          >
+            <image
+              href={sheet.url}
+              x={(-x * 474) / cw}
+              y={(-y * 846) / ch}
+              width={(sheet.w * 474) / cw}
+              height={(sheet.h * 846) / ch}
+              preserveAspectRatio="none"
+            />
+          </svg>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DemoBookshelfView({
+  onBackToEmpty,
+}: {
+  onBackToEmpty?: () => void;
+}) {
   const [selectedVolume, setSelectedVolume] = useState<DemoVolume | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
 
-  const openSignIn = (volume: DemoVolume | null = null) => {
-    setSelectedVolume(volume);
+  const items = useMemo<BookshelfItem[]>(
+    () =>
+      DEMO_VOLUMES.map((vol) => ({
+        id: vol.id,
+        artworkId: vol.id,
+        title: vol.title,
+        subtitle: vol.subtitle,
+        preset: vol.preset,
+        metaLine: vol.year,
+        category: vol.category,
+      })),
+    [],
+  );
+
+  const openSignIn = () => {
+    setSelectedVolume(null);
     setModalOpen(true);
   };
 
   return (
-    <div className="min-h-screen bg-[var(--qd-paper)] text-[var(--qd-ink)]">
-      <header className="border-b border-[var(--qd-rule)] bg-[var(--qd-sheet)]/80 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
-            <span
-              className="h-2.5 w-2.5 rounded-full bg-[var(--qd-accent)]"
-              aria-hidden="true"
-            />
-            <span className="font-editorial text-xl tracking-tight">QueryDesk</span>
-            <span className="hidden rounded-full border border-[var(--qd-rule)] px-2.5 py-0.5 text-[10px] tracking-[0.16em] text-[var(--qd-ink-muted)] uppercase sm:inline-block">
-              Demo Archive
-            </span>
-          </div>
-
+    <div className="relative h-screen w-full overflow-hidden bg-[var(--qd-paper)] text-[var(--qd-ink)]">
+      <ArchiveChrome
+        left={
+          onBackToEmpty ? (
+            <button
+              type="button"
+              onClick={onBackToEmpty}
+              className="qd-lbl qd-pill-btn cursor-pointer text-[var(--qd-ink)]"
+            >
+              EMPTY SHELF
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={openSignIn}
+              className="qd-lbl qd-pill-btn cursor-pointer text-[var(--qd-ink)]"
+            >
+              SIGN IN
+            </button>
+          )
+        }
+        right={
           <button
             type="button"
-            onClick={() => openSignIn(null)}
-            className="rounded-full bg-[var(--qd-accent)] px-4 py-2 text-xs font-medium tracking-[0.12em] text-[var(--qd-ink)] uppercase transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--qd-accent)]"
+            onClick={openSignIn}
+            className="qd-lbl qd-pill-btn qd-pill-primary hidden cursor-pointer sm:inline-flex"
           >
-            Sign In
+            + NEW PROJECT
           </button>
-        </div>
-      </header>
+        }
+        footerLeft="© QUERYDESK ARCHIVE · DEMO MODE"
+      />
 
-      <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 lg:py-16">
-        <section className="max-w-2xl">
-          <p className="text-[11px] font-medium tracking-[0.2em] text-[var(--qd-accent)] uppercase">
-            Nocturnal Editorial Archive
-          </p>
-          <h1 className="font-editorial mt-3 text-4xl leading-tight font-normal sm:text-5xl">
-            Private shelves for deep document intelligence.
-          </h1>
-          <p className="mt-4 text-base leading-relaxed text-[var(--qd-ink)]/75">
-            Inspect every stage from Source ingestion to vector index, compare
-            retrieval presets, and ask grounded questions with streaming
-            citations. Select a demo volume below to sign in and open your
-            Project.
-          </p>
-        </section>
+      <EndlessBookshelf
+        items={items}
+        initialIndex={6}
+        onOpenItem={(item) => {
+          const vol = DEMO_VOLUMES.find((v) => v.id === item.id) ?? null;
+          setSelectedVolume(vol);
+        }}
+      />
 
-        <section aria-label="Demo Project Bookshelf" className="mt-14">
-          <div className="relative [perspective:1400px]">
-            <div className="relative z-10 grid grid-cols-1 gap-7 px-2 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
-              {DEMO_VOLUMES.map((volume, idx) => (
-                <div
-                  key={volume.id}
-                  className="group [perspective:900px]"
-                >
-                  <button
-                    type="button"
-                    onClick={() => openSignIn(volume)}
-                    style={{ backgroundColor: volume.spineColor }}
-                    className={`relative flex min-h-[300px] w-full flex-col justify-between rounded-r-xl rounded-l-sm border border-[var(--qd-ink)]/14 p-6 text-left shadow-[-10px_22px_36px_rgba(0,0,0,0.62)] transition-all duration-300 ease-out [transform-style:preserve-3d] hover:[transform:rotateY(0deg)_translateY(-12px)_translateZ(20px)] hover:border-[var(--qd-accent)]/75 focus-visible:[transform:rotateY(0deg)_translateY(-12px)_translateZ(20px)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--qd-accent)] motion-reduce:transition-none motion-reduce:transform-none ${
-                      idx % 2 === 0
-                        ? "[transform:rotateY(-11deg)]"
-                        : "[transform:rotateY(-7deg)]"
-                    }`}
-                  >
-                    {/* 3D Book Spine */}
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-y-0 -left-3 w-3 origin-right rounded-l-sm border-y border-l border-[var(--qd-ink)]/15 bg-black/55 [transform:rotateY(-75deg)]"
-                    />
-                    {/* Top Page Block */}
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute -top-2 right-2 left-1 h-2 origin-bottom rounded-t-sm border-t border-x border-[var(--qd-ink)]/15 bg-gradient-to-b from-[#d8cfc2]/25 to-[#8f8477]/15 [transform:rotateX(70deg)]"
-                    />
-
-                    <div className="flex items-center justify-between text-[10px] tracking-[0.18em] text-[var(--qd-ink-muted)] uppercase">
-                      <span>{volume.index}</span>
-                      <span>{volume.preset}</span>
-                    </div>
-
-                    <div className="my-6 border-l-2 border-[var(--qd-accent)]/80 pl-4">
-                      <h2 className="font-editorial text-2xl leading-snug font-normal text-[var(--qd-ink)] group-hover:text-white">
-                        {volume.title}
-                      </h2>
-                      <p className="mt-2 text-xs leading-relaxed text-[var(--qd-ink)]/65">
-                        {volume.subtitle}
-                      </p>
-                    </div>
-
-                    <div className="flex items-center justify-between border-t border-[var(--qd-ink)]/10 pt-4 text-[11px] text-[var(--qd-ink-muted)]">
-                      <span>{volume.year}</span>
-                      <span className="transition-transform duration-200 group-hover:translate-x-1 motion-reduce:transition-none">
-                        {volume.sourcesCount} Sources →
-                      </span>
-                    </div>
-                  </button>
-                </div>
-              ))}
-            </div>
-
-            {/* 3D Shelf Ledge */}
-            <div aria-hidden="true" className="pointer-events-none relative -mt-2">
-              <div className="mx-1 h-5 origin-top rounded-t-sm border-t border-[var(--qd-ink)]/15 bg-gradient-to-b from-[#2c2420] to-[#1d1714] [transform:perspective(800px)_rotateX(52deg)]" />
-              <div className="h-3.5 w-full rounded-b-md border-y border-[var(--qd-ink)]/12 bg-gradient-to-r from-[#181311] via-[#2b221e] to-[#181311] shadow-[0_18px_36px_rgba(0,0,0,0.75)]" />
-            </div>
-          </div>
-        </section>
-      </main>
+      {selectedVolume ? (
+        <DemoVolumeDetail
+          volume={selectedVolume}
+          onClose={() => setSelectedVolume(null)}
+          onSignIn={() => setModalOpen(true)}
+        />
+      ) : null}
 
       <SignInModal
         open={modalOpen}
@@ -128,4 +238,167 @@ export function BookshelfShell() {
       />
     </div>
   );
+}
+
+function AuthenticatedBookshelf() {
+  const router = useRouter();
+  const {
+    isLoaded,
+    isSignedIn,
+    projects,
+    loading,
+    error,
+    retry,
+    addProject,
+    removeProject,
+  } = useProjects();
+  const [newModalOpen, setNewModalOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<Project | null>(null);
+  const [showDemo, setShowDemo] = useState(false);
+  const [focusProjectId, setFocusProjectId] = useState<string | null>(null);
+
+  const items = useMemo<BookshelfItem[]>(
+    () =>
+      projects.map((project, index) => ({
+        id: project.id,
+        artworkId: ARTWORK_IDS[index % ARTWORK_IDS.length],
+        title: project.name,
+        subtitle: `${project.settings.agent_type.replaceAll("_", " ")} · ${project.settings.rag_strategy.replaceAll("_", " ")}`,
+        preset: project.settings.preset.replaceAll("_", " "),
+        metaLine: project.description?.trim()
+          ? project.description.trim().slice(0, 56)
+          : "OPEN PROJECT",
+        category:
+          project.settings.agent_type === "agentic_rag"
+            ? "agentic"
+            : index === 0
+              ? "recent"
+              : "simple",
+      })),
+    [projects],
+  );
+
+  if (!isLoaded) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[var(--qd-paper)] text-sm text-[var(--qd-ink-muted)]">
+        Opening archive...
+      </div>
+    );
+  }
+
+  if (!isSignedIn) {
+    return <DemoBookshelfView />;
+  }
+
+  if (showDemo && projects.length === 0) {
+    return <DemoBookshelfView onBackToEmpty={() => setShowDemo(false)} />;
+  }
+
+  const projectById = (id: string) => projects.find((p) => p.id === id) ?? null;
+
+  return (
+    <div className="relative h-screen w-full overflow-hidden bg-[var(--qd-paper)] text-[var(--qd-ink)]">
+      <ArchiveChrome
+        left={<UserButton />}
+        right={
+          <button
+            type="button"
+            onClick={() => setNewModalOpen(true)}
+            className="qd-lbl qd-pill-btn qd-pill-primary cursor-pointer"
+          >
+            + NEW PROJECT
+          </button>
+        }
+        footerLeft={`© QUERYDESK ARCHIVE · ${projects.length} ${projects.length === 1 ? "PROJECT" : "PROJECTS"}`}
+      />
+
+      {error ? (
+        <div className="flex h-full flex-col items-center justify-center px-6 text-center">
+          <div
+            role="alert"
+            className="max-w-md rounded-2xl border border-[var(--qd-accent)]/40 bg-[var(--qd-sheet)] px-6 py-5"
+          >
+            <p className="qd-lbl text-[var(--qd-accent)]">Archive Error</p>
+            <p className="mt-2 text-sm text-[var(--qd-ink)]">{error}</p>
+            <button
+              type="button"
+              onClick={retry}
+              className="qd-lbl qd-pill-btn qd-pill-primary mt-5 cursor-pointer"
+            >
+              RETRY
+            </button>
+          </div>
+        </div>
+      ) : loading ? (
+        <div className="flex h-full items-center justify-center text-sm text-[var(--qd-ink-muted)]">
+          Loading your Projects...
+        </div>
+      ) : projects.length === 0 ? (
+        <section
+          aria-label="Empty Bookshelf"
+          className="flex h-full flex-col items-center justify-center px-6 text-center"
+        >
+          <div className="mb-7 h-px w-[min(72vw,520px)] bg-[var(--qd-ink)]/20" />
+          <h1 className="font-editorial text-4xl font-normal sm:text-[46px]">
+            Your archive is empty
+          </h1>
+          <p className="qd-lbl mt-3 text-[var(--qd-ink-muted)]">
+            CREATE YOUR FIRST PROJECT VOLUME TO BEGIN INDEXING
+          </p>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => setNewModalOpen(true)}
+              className="qd-lbl h-9 cursor-pointer rounded-full border border-[var(--qd-accent)] bg-[var(--qd-accent)] px-5 text-white transition hover:bg-[#b92d21]"
+            >
+              + NEW PROJECT
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowDemo(true)}
+              className="qd-lbl h-9 cursor-pointer rounded-full border border-[var(--qd-ink)]/35 px-5 text-[var(--qd-ink)] transition hover:bg-[var(--qd-ink)]/8"
+            >
+              VIEW DEMO SHELF
+            </button>
+          </div>
+        </section>
+      ) : (
+        <EndlessBookshelf
+          items={items}
+          initialIndex={0}
+          focusId={focusProjectId}
+          onOpenItem={(item) => router.push(`/projects/${item.id}`)}
+          onDeleteItem={(item) => {
+            const target = projectById(item.id);
+            if (target) setDeleteTarget(target);
+          }}
+        />
+      )}
+
+      <NewProjectModal
+        open={newModalOpen}
+        onClose={() => setNewModalOpen(false)}
+        onSubmit={async (input) => {
+          const created = await addProject(input);
+          setFocusProjectId(created.id);
+        }}
+      />
+
+      <DeleteProjectModal
+        project={deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={removeProject}
+      />
+    </div>
+  );
+}
+
+/**
+ * Interactive endless 3D Projects Bookshelf for demo visitors and signed-in Users.
+ */
+export function BookshelfShell() {
+  if (!isClerkConfigured) {
+    return <DemoBookshelfView />;
+  }
+  return <AuthenticatedBookshelf />;
 }
