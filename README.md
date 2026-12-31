@@ -51,18 +51,12 @@ backend/app/
 
 ### 1. Environment variables
 
-Create the local env files (gitignored) with your Clerk keys:
+Copy the example env files and fill in your Clerk keys:
 
-- `frontend/.env.local`
-  ```env
-  NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1
-  NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=<your-clerk-publishable-key>
-  CLERK_SECRET_KEY=<your-clerk-secret-key>
-  ```
-- `backend/.env`
-  ```env
-  CLERK_SECRET_KEY=<your-clerk-secret-key>
-  ```
+```bash
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env.local
+```
 
 ### 2. Run with Docker Compose
 
