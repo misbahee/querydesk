@@ -1,18 +1,21 @@
 from typing import Annotated
 
 from fastapi import Depends
+from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.core.config import settings
 from app.core.database import get_session_factory
+from app.core.redis import get_redis_client
 from app.health.redis import RedisHealthClient
 from app.health.service import HealthService
 from app.health.uow import HealthUnitOfWork, SqlAlchemyHealthUnitOfWork
 
 
-def get_redis_health_client() -> RedisHealthClient:
-    """Provide a RedisHealthClient configured from settings."""
-    return RedisHealthClient(settings.redis_url)
+def get_redis_health_client(
+    redis_client: Annotated[Redis, Depends(get_redis_client)],
+) -> RedisHealthClient:
+    """Provide a RedisHealthClient backed by the shared async Redis client."""
+    return RedisHealthClient(redis_client)
 
 
 def get_health_uow(

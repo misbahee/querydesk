@@ -1,10 +1,3 @@
-/**
- * Whether a Clerk publishable key is configured in the client environment.
- */
-export const isClerkConfigured = Boolean(
-  process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,
-);
-
 interface ClerkConfigNoticeProps {
   message: string;
   children?: React.ReactNode;

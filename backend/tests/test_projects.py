@@ -1,72 +1,13 @@
 import uuid
-from collections.abc import Callable, Iterator
-from datetime import UTC, datetime, timedelta
-from unittest.mock import patch
+from collections.abc import Callable
 
-import jwt
-import pytest
-from clerk_backend_api.security.types import TokenCategory
-from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric import rsa
 from httpx import AsyncClient
 from sqlalchemy import select
 
-from app.auth.clerk import ClerkTokenVerifier
 from app.core.database import get_session_factory
 from app.main import app
 from app.projects.models import Project, ProjectSettings
 from app.users.models import User
-
-
-def _generate_rsa_keypair() -> tuple[rsa.RSAPrivateKey, str]:
-    """Generate a test RSA private key and matching PEM public key."""
-    private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-    public_pem = (
-        private_key.public_key()
-        .public_bytes(
-            serialization.Encoding.PEM,
-            serialization.PublicFormat.SubjectPublicKeyInfo,
-        )
-        .decode()
-    )
-    return private_key, public_pem
-
-
-def _sign_token(
-    private_key: rsa.RSAPrivateKey,
-    *,
-    sub: str,
-    email: str | None = None,
-) -> str:
-    """Sign a Clerk-compatible RS256 session JWT with test claims."""
-    now = datetime.now(UTC)
-    payload: dict[str, object] = {
-        "sub": sub,
-        "iat": int(now.timestamp()),
-        "exp": int((now + timedelta(minutes=15)).timestamp()),
-    }
-    if email is not None:
-        payload["email"] = email
-    return jwt.encode(
-        payload,
-        private_key,
-        algorithm="RS256",
-        headers={"cat": TokenCategory.SESSION_TOKEN.value},
-    )
-
-
-@pytest.fixture
-def make_auth_headers() -> Iterator[Callable[[str, str], dict[str, str]]]:
-    """Patch ClerkTokenVerifier and return a helper producing Bearer auth headers."""
-    private_key, public_pem = _generate_rsa_keypair()
-    test_verifier = ClerkTokenVerifier(jwt_key=public_pem)
-
-    def _build(sub: str, email: str) -> dict[str, str]:
-        token = _sign_token(private_key, sub=sub, email=email)
-        return {"Authorization": f"Bearer {token}"}
-
-    with patch("app.auth.dependencies.clerk_token_verifier", test_verifier):
-        yield _build
 
 
 async def test_create_project_requires_auth(client: AsyncClient) -> None:

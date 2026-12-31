@@ -1,6 +1,7 @@
 import uuid
 
 from app.core.exceptions import NotFoundError
+from app.projects.presets import RECOMMENDED_PRESET
 from app.projects.schemas import ProjectResponse
 from app.projects.uow import ProjectUnitOfWork
 
@@ -44,10 +45,11 @@ class ProjectService:
         """Create a Project owned by the User with Recommended Preset defaults."""
         cleaned_description = description.strip() if description else None
         async with self._uow as uow:
-            project = await uow.projects.create_with_default_settings(
+            project = await uow.projects.create_with_settings(
                 owner_id=owner_id,
                 name=name,
                 description=cleaned_description or None,
+                preset=RECOMMENDED_PRESET,
             )
             await uow.commit()
             return ProjectResponse.model_validate(project)

@@ -9,6 +9,7 @@ from app.core.config import settings
 from app.core.exceptions import AuthenticationError, DomainError, NotFoundError
 from app.core.logging import configure_logging, get_logger
 from app.core.middleware import LoggingMiddleware
+from app.core.redis import close_redis_client
 
 configure_logging(settings.log_level)
 logger = get_logger(__name__)
@@ -23,8 +24,11 @@ EXCEPTION_STATUS_MAP: dict[type[DomainError], int] = {
 async def lifespan(app: FastAPI):
     """Manage FastAPI application startup and shutdown lifecycle."""
     logger.info("application_started")
-    yield
-    logger.info("application_shutdown")
+    try:
+        yield
+    finally:
+        await close_redis_client()
+        logger.info("application_shutdown")
 
 
 app = FastAPI(lifespan=lifespan)

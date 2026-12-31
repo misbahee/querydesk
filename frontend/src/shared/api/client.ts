@@ -1,10 +1,29 @@
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
+import { env } from "@/shared/config/env";
+
+export class ApiError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
 
 export interface ApiRequestOptions extends RequestInit {
   token?: string | null;
   requireAuth?: boolean;
 }
+
+export type AuthenticatedRequestOptions = Omit<
+  ApiRequestOptions,
+  "token" | "requireAuth"
+>;
+
+export type ApiClient = <T>(
+  path: string,
+  options?: AuthenticatedRequestOptions,
+) => Promise<T>;
 
 /**
  * Perform a typed JSON request against the QueryDesk FastAPI backend.
@@ -15,7 +34,7 @@ export async function apiRequest<T>(
 ): Promise<T> {
   const { token, requireAuth = false, headers, ...rest } = options;
   if (requireAuth && !token) {
-    throw new Error("Authentication required. Please sign in again.");
+    throw new ApiError("Authentication required. Please sign in again.", 401);
   }
 
   const mergedHeaders = new Headers(headers);
@@ -26,7 +45,7 @@ export async function apiRequest<T>(
     mergedHeaders.set("Authorization", `Bearer ${token}`);
   }
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  const response = await fetch(`${env.apiBaseUrl}${path}`, {
     ...rest,
     headers: mergedHeaders,
   });
@@ -35,7 +54,10 @@ export async function apiRequest<T>(
     const errorBody = (await response.json().catch(() => null)) as {
       detail?: string;
     } | null;
-    throw new Error(errorBody?.detail ?? `Request failed (${response.status})`);
+    throw new ApiError(
+      errorBody?.detail ?? `Request failed (${response.status})`,
+      response.status,
+    );
   }
 
   if (response.status === 204) {

@@ -4,8 +4,9 @@ import { SignIn } from "@clerk/nextjs";
 import Link from "next/link";
 import { useId } from "react";
 
+import { env } from "@/shared/config/env";
 import { useDialogModal } from "@/shared/hooks/useDialogModal";
-import { ClerkConfigNotice, isClerkConfigured } from "./ClerkConfigNotice";
+import { ClerkConfigNotice } from "./ClerkConfigNotice";
 import { clerkArchiveAppearance } from "./clerkAppearance";
 
 interface SignInModalProps {
@@ -51,7 +52,7 @@ export function SignInModal({ open, volumeTitle, onClose }: SignInModalProps) {
         </button>
       </div>
 
-      {isClerkConfigured ? (
+      {env.isClerkConfigured ? (
         <div className="flex flex-col items-center gap-4">
           <SignIn
             routing="hash"

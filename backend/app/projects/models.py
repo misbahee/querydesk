@@ -6,6 +6,7 @@ from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.base import Base
+from app.projects.presets import RECOMMENDED_PRESET
 
 
 class Project(Base):
@@ -65,97 +66,97 @@ class ProjectSettings(Base):
     preset: Mapped[str] = mapped_column(
         Text,
         nullable=False,
-        default="recommended",
+        default=RECOMMENDED_PRESET.preset,
         server_default="recommended",
     )
     rag_strategy: Mapped[str] = mapped_column(
         Text,
         nullable=False,
-        default="hybrid",
+        default=RECOMMENDED_PRESET.rag_strategy,
         server_default="hybrid",
     )
     agent_type: Mapped[str] = mapped_column(
         Text,
         nullable=False,
-        default="simple_rag",
+        default=RECOMMENDED_PRESET.agent_type,
         server_default="simple_rag",
     )
     embedding_model: Mapped[str] = mapped_column(
         Text,
         nullable=False,
-        default="text-embedding-3-small",
+        default=RECOMMENDED_PRESET.embedding_model,
         server_default="text-embedding-3-small",
     )
     extraction_strategy: Mapped[str] = mapped_column(
         Text,
         nullable=False,
-        default="hi_res",
+        default=RECOMMENDED_PRESET.extraction_strategy,
         server_default="hi_res",
     )
     chunk_strategy: Mapped[str] = mapped_column(
         Text,
         nullable=False,
-        default="by_title",
+        default=RECOMMENDED_PRESET.chunk_strategy,
         server_default="by_title",
     )
     max_characters: Mapped[int] = mapped_column(
         Integer,
         nullable=False,
-        default=1500,
+        default=RECOMMENDED_PRESET.max_characters,
         server_default=text("1500"),
     )
     overlap: Mapped[int] = mapped_column(
         Integer,
         nullable=False,
-        default=200,
+        default=RECOMMENDED_PRESET.overlap,
         server_default=text("200"),
     )
     chunks_per_search: Mapped[int] = mapped_column(
         Integer,
         nullable=False,
-        default=10,
+        default=RECOMMENDED_PRESET.chunks_per_search,
         server_default=text("10"),
     )
     final_context_size: Mapped[int] = mapped_column(
         Integer,
         nullable=False,
-        default=5,
+        default=RECOMMENDED_PRESET.final_context_size,
         server_default=text("5"),
     )
     similarity_threshold: Mapped[float] = mapped_column(
         Float,
         nullable=False,
-        default=0.3,
+        default=RECOMMENDED_PRESET.similarity_threshold,
         server_default=text("0.3"),
     )
     num_queries: Mapped[int] = mapped_column(
         Integer,
         nullable=False,
-        default=1,
+        default=RECOMMENDED_PRESET.num_queries,
         server_default=text("1"),
     )
     reranking_enabled: Mapped[bool] = mapped_column(
         Boolean,
         nullable=False,
-        default=False,
+        default=RECOMMENDED_PRESET.reranking_enabled,
         server_default=text("false"),
     )
     reranking_model: Mapped[str] = mapped_column(
         Text,
         nullable=False,
-        default="cohere",
+        default=RECOMMENDED_PRESET.reranking_model,
         server_default="cohere",
     )
     vector_weight: Mapped[float] = mapped_column(
         Float,
         nullable=False,
-        default=0.7,
+        default=RECOMMENDED_PRESET.vector_weight,
         server_default=text("0.7"),
     )
     keyword_weight: Mapped[float] = mapped_column(
         Float,
         nullable=False,
-        default=0.3,
+        default=RECOMMENDED_PRESET.keyword_weight,
         server_default=text("0.3"),
     )
     created_at: Mapped[datetime] = mapped_column(

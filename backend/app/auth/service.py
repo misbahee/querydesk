@@ -2,8 +2,8 @@ import asyncio
 
 from app.auth.clerk import ClerkTokenVerifier, clerk_token_verifier
 from app.core.exceptions import AuthenticationError
-from app.users.models import User
-from app.users.service import UserService
+from app.users.schemas import UserResponse
+from app.users.uow import UserUnitOfWork
 
 
 class AuthService:
@@ -11,11 +11,11 @@ class AuthService:
 
     def __init__(
         self,
-        user_service: UserService,
+        user_uow: UserUnitOfWork,
         token_verifier: ClerkTokenVerifier = clerk_token_verifier,
     ) -> None:
-        """Initialize the service with a UserService and ClerkTokenVerifier."""
-        self._user_service = user_service
+        """Initialize the service with a UserUnitOfWork and ClerkTokenVerifier."""
+        self._user_uow = user_uow
         self._token_verifier = token_verifier
 
     async def authenticate_bearer(
@@ -23,7 +23,7 @@ class AuthService:
         *,
         scheme: str | None,
         token: str | None,
-    ) -> User:
+    ) -> UserResponse:
         """Verify a Clerk Bearer JWT and lazily upsert the authenticated User."""
         if not token or not scheme or scheme.lower() != "bearer":
             raise AuthenticationError("Missing bearer token")
@@ -36,7 +36,10 @@ class AuthService:
         email = claims.get("email")
         email_str = email if isinstance(email, str) else None
 
-        return await self._user_service.upsert_from_clerk(
-            clerk_user_id=clerk_user_id,
-            email=email_str,
-        )
+        async with self._user_uow as uow:
+            user = await uow.users.upsert_by_clerk_id(
+                clerk_user_id=clerk_user_id,
+                email=email_str,
+            )
+            await uow.commit()
+            return UserResponse.model_validate(user)

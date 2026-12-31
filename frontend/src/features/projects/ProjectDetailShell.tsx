@@ -3,7 +3,9 @@
 import { UserButton } from "@clerk/nextjs";
 import Link from "next/link";
 
-import { isClerkConfigured } from "@/shared/components/ClerkConfigNotice";
+import { ClerkConfigNotice } from "@/shared/components/ClerkConfigNotice";
+import { FullScreenState } from "@/shared/components/FullScreenState";
+import { env } from "@/shared/config/env";
 import { useProject } from "./useProjects";
 
 function AuthenticatedProjectDetail({ projectId }: { projectId: string }) {
@@ -11,48 +13,38 @@ function AuthenticatedProjectDetail({ projectId }: { projectId: string }) {
     useProject(projectId);
 
   if (!isLoaded || loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-[var(--qd-paper)] text-sm text-[var(--qd-ink-muted)]">
-        Opening project...
-      </div>
-    );
+    return <FullScreenState description="Opening project..." />;
   }
 
   if (!isSignedIn) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-[var(--qd-paper)] px-6 text-center text-[var(--qd-ink)]">
-        <h1 className="font-editorial text-3xl font-normal">
-          Sign in required
-        </h1>
-        <p className="mt-2 text-sm text-[var(--qd-ink-muted)]">
-          Return to the bookshelf to sign in and open your Projects.
-        </p>
+      <FullScreenState
+        title="Sign in required"
+        description="Return to the bookshelf to sign in and open your Projects."
+      >
         <Link
           href="/"
-          className="mt-6 rounded-full bg-[var(--qd-accent)] px-5 py-2 text-xs font-medium text-[var(--qd-ink)]"
+          className="inline-flex rounded-full bg-[var(--qd-accent)] px-5 py-2 text-xs font-medium text-[var(--qd-ink)]"
         >
           Back to Bookshelf
         </Link>
-      </div>
+      </FullScreenState>
     );
   }
 
   if (error || !project) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-[var(--qd-paper)] px-6 text-center text-[var(--qd-ink)]">
-        <p className="text-xs tracking-[0.2em] text-[var(--qd-accent)] uppercase">
-          Archive Unavailable
-        </p>
-        <h1 className="font-editorial mt-2 text-3xl font-normal">
-          {error ?? "Project not found"}
-        </h1>
+      <FullScreenState
+        label="Archive Unavailable"
+        title={error ?? "Project not found"}
+      >
         <Link
           href="/"
-          className="mt-6 rounded-full border border-[var(--qd-ink)]/20 px-5 py-2 text-xs text-[var(--qd-ink)] transition hover:border-[var(--qd-ink)]/50"
+          className="inline-flex rounded-full border border-[var(--qd-ink)]/20 px-5 py-2 text-xs text-[var(--qd-ink)] transition hover:border-[var(--qd-ink)]/50"
         >
           ← Return to Bookshelf
         </Link>
-      </div>
+      </FullScreenState>
     );
   }
 
@@ -112,22 +104,18 @@ function AuthenticatedProjectDetail({ projectId }: { projectId: string }) {
  * Open-Book Project detail view for /projects/[projectId].
  */
 export function ProjectDetailShell({ projectId }: { projectId: string }) {
-  if (!isClerkConfigured) {
+  if (!env.isClerkConfigured) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-[var(--qd-paper)] px-6 text-center text-[var(--qd-ink)]">
-        <h1 className="font-editorial text-3xl font-normal">
-          Authentication Required
-        </h1>
-        <p className="mt-2 text-sm text-[var(--qd-ink-muted)]">
-          Configure NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY to open Projects.
-        </p>
-        <Link
-          href="/"
-          className="mt-6 rounded-full border border-[var(--qd-ink)]/20 px-5 py-2 text-xs text-[var(--qd-ink)]"
-        >
-          ← Back to Bookshelf
-        </Link>
-      </div>
+      <FullScreenState title="Authentication Required">
+        <ClerkConfigNotice message="Configure Clerk authentication to open Projects.">
+          <Link
+            href="/"
+            className="inline-flex rounded-full border border-[var(--qd-ink)]/20 px-5 py-2 text-xs text-[var(--qd-ink)] transition hover:border-[var(--qd-ink)]/50"
+          >
+            ← Back to Bookshelf
+          </Link>
+        </ClerkConfigNotice>
+      </FullScreenState>
     );
   }
 
